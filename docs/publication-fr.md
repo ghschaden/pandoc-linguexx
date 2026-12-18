@@ -12,7 +12,7 @@ ont déjà été vérifiés.
 
 1. Installer le candidat dans un environnement de développement (`pip install
    -e '.[dev]'`) et installer Ruff. Prévoir pandoc, LibreOffice et Poppler ;
-   placer le corpus linguexx cible (1.5) à côté du dépôt.
+   placer le corpus linguexx cible (1.5.1) à côté du dépôt.
 2. Exécuter `make check` et `make js-test` (Node ≥ 22). Ne pas activer
    `LINGUEXX2ODT_ALLOW_MISSING` pour valider une publication.
 3. Exécuter la suite Writer avec `python3 tools/run_macro_test.py`, dans un

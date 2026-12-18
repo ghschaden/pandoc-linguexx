@@ -11,7 +11,7 @@ not a claim that every item has passed.
 
 1. Install the candidate in a development environment (`pip install -e
    '.[dev]'`) and install Ruff. Provide pandoc, LibreOffice and Poppler;
-   check out the target linguexx corpus (1.5) beside this repository.
+   check out the target linguexx corpus (1.5.1) beside this repository.
 2. Run `make check` and `make js-test` (Node ≥ 22). Do not enable
    `LINGUEXX2ODT_ALLOW_MISSING` for release validation.
 3. Run the Writer suite with `python3 tools/run_macro_test.py`, using a

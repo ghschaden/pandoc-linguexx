@@ -1,7 +1,7 @@
 {
   "name": "LinguExx",
   "guid": "asc.{D71895BD-806D-4964-ACA4-0A531FE92454}",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "variations": [
     {
       "description": "Numbered, glossed linguistic examples with live numbers and cross-references, as linguexx sets them.",
