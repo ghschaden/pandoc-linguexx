@@ -557,10 +557,13 @@ def _lead(rows: list[list[Cell]]) -> tuple[int, int | None]:
     first = body[0][1].plain.strip() if body and len(body[0]) > 2 else ""
     custom = is_custom_marker(first)
     if custom or marker_core(first) in ("a", "i"):
-        nexts = ("a", "b", "i", "ii") if custom else ("b", "i", "ii")
-        if any(len(r) > 1 and (marker_core(r[1].plain) in nexts
-                               or r[1].plain.strip() == first)
-               for r in body[1:]):
+        # After "A:", only a marker with its punctuation, "a." or "(b)": a
+        # gloss's first word may be capitalised, "Ich" over "I" (lpzglist).
+        def follows(cell: str) -> bool:
+            if custom:
+                return re.fullmatch(r"[^\w\s]*([ab]|i|ii)[^\w\s]+", cell) is not None
+            return marker_core(cell) in ("b", "i", "ii") or cell == first
+        if any(len(r) > 1 and follows(r[1].plain.strip()) for r in body[1:]):
             return 2, None
     return 1, None
 
