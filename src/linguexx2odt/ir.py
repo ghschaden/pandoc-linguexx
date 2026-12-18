@@ -90,6 +90,9 @@ class Item:
     ordinal: int
     marker: str
     body: Body
+    custom: bool = False
+    r"""``\a.[A:]``: *marker* is the label, and *ordinal* the letter count
+    it did not step."""
 
 
 @dataclass(frozen=True)
@@ -138,7 +141,7 @@ def to_json(examples: list[Example]) -> str:
         if isinstance(value, dict):
             return {k: compact(v) for k, v in value.items()
                     if k not in {"language", "segments", "morph_align",
-                                 "translation_language", "shared"} or v}
+                                 "translation_language", "shared", "custom"} or v}
         if isinstance(value, (list, tuple)):
             return [compact(v) for v in value]
         return value

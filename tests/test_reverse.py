@@ -152,7 +152,8 @@ def test_round_trip_through_docx(tex: Path, tmp_path: Path) -> None:
 #: cases that exercise what its export could change: fields, references,
 #: brackets, levels, judgments, annotations, bands.
 ODT_CASES = [HERE / "cases" / f"{n}.tex" for n in
-             ("labels", "brackets", "sub", "gloss", "judgments", "exannot")]
+             ("labels", "brackets", "sub", "gloss", "judgments", "exannot",
+              "dialogue")]
 
 
 @pandoc

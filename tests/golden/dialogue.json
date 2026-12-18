@@ -1,0 +1,256 @@
+{
+  "examples": [
+    {
+      "index": 0,
+      "placeholder": "⟨⟨LINGUEXX-0000⟩⟩",
+      "label": "d:p",
+      "custom_label": "",
+      "body": null,
+      "items": [
+        {
+          "level": 1,
+          "ordinal": 0,
+          "marker": "A:",
+          "body": {
+            "judgment": "",
+            "text": "How long by taxi?",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "d:q",
+            "more_labels": []
+          },
+          "custom": true
+        },
+        {
+          "level": 1,
+          "ordinal": 1,
+          "marker": "a.",
+          "body": {
+            "judgment": "",
+            "text": "B: One minute.",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "d:one",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 1,
+          "ordinal": 2,
+          "marker": "b.",
+          "body": {
+            "judgment": "",
+            "text": "B: Two minutes' walk.",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        }
+      ],
+      "head": "",
+      "warnings": [],
+      "src": "\\ex. \\label{d:p}\\a.[A:] \\label{d:q}How long by taxi?\n\\z.\n\\a. \\label{d:one}B: One minute.\n\\b. B: Two minutes' walk.",
+      "line": 5
+    },
+    {
+      "index": 1,
+      "placeholder": "⟨⟨LINGUEXX-0001⟩⟩",
+      "label": "",
+      "custom_label": "",
+      "body": null,
+      "items": [
+        {
+          "level": 1,
+          "ordinal": 1,
+          "marker": "a.",
+          "body": {
+            "judgment": "",
+            "text": "one",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 1,
+          "ordinal": 1,
+          "marker": "X:",
+          "body": {
+            "judgment": "",
+            "text": "custom",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          },
+          "custom": true
+        },
+        {
+          "level": 1,
+          "ordinal": 2,
+          "marker": "b.",
+          "body": {
+            "judgment": "",
+            "text": "two",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 1,
+          "ordinal": 3,
+          "marker": "c.",
+          "body": {
+            "judgment": "",
+            "text": "[DP the dog] barked.",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 2,
+          "ordinal": 1,
+          "marker": "i.",
+          "body": {
+            "judgment": "",
+            "text": "deeper",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 2,
+          "ordinal": 1,
+          "marker": "Y:",
+          "body": {
+            "judgment": "",
+            "text": "deeper custom",
+            "tiers": [],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          },
+          "custom": true
+        }
+      ],
+      "head": "",
+      "warnings": [
+        "line 10: second sub-example level rendered as roman numerals, indented"
+      ],
+      "src": "\\ex. \\a. one \\b.[X:] custom \\c. two\n\\d. [DP the dog] barked.\n\\a. deeper \\b.[Y:] deeper custom\n\\z. ",
+      "line": 10
+    },
+    {
+      "index": 2,
+      "placeholder": "⟨⟨LINGUEXX-0002⟩⟩",
+      "label": "",
+      "custom_label": "",
+      "body": null,
+      "items": [
+        {
+          "level": 1,
+          "ordinal": 1,
+          "marker": "a.",
+          "body": {
+            "judgment": "",
+            "text": "",
+            "tiers": [
+              {
+                "cells": [
+                  "Wer",
+                  "kommt?"
+                ]
+              },
+              {
+                "cells": [
+                  "who",
+                  "comes"
+                ]
+              }
+            ],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        },
+        {
+          "level": 1,
+          "ordinal": 1,
+          "marker": "a.",
+          "body": {
+            "judgment": "",
+            "text": "",
+            "tiers": [
+              {
+                "cells": [
+                  "Hans",
+                  "kommt."
+                ]
+              },
+              {
+                "cells": [
+                  "Hans",
+                  "comes"
+                ]
+              }
+            ],
+            "translation": "",
+            "source": "",
+            "annot": "",
+            "label": "",
+            "more_labels": []
+          }
+        }
+      ],
+      "head": "",
+      "warnings": [],
+      "src": "\\ex. \\a. \\gll Wer kommt?\\\\\nwho comes\\\\\n\\z. \\ag. Hans kommt.\\\\\nHans comes\\\\",
+      "line": 15
+    }
+  ],
+  "labels": {
+    "d:p": [
+      0,
+      ""
+    ],
+    "d:q": [
+      0,
+      ""
+    ],
+    "d:one": [
+      0,
+      "a"
+    ]
+  },
+  "warnings": [
+    "line 10: second sub-example level rendered as roman numerals, indented"
+  ]
+}

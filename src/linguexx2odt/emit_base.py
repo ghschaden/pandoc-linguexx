@@ -67,6 +67,13 @@ class BaseEmitter:
     r"""label -> (custom label, sub-letter), for a \ref inside an example to
     one written \ex.[(7)]: printed as text (extract.ParseResult)."""
 
+    numbers: dict[int, str] = field(default_factory=dict)
+    """example index -> its number as printed (extract.ParseResult), for
+    the cached value of its field and of the references to it."""
+
+    within: int | None = None
+    r"""The heading level \counterwithin{ExNo}{...} numbers examples within."""
+
     any_judgment: bool = False
     """Whether *any* example in the document carries a judgment mark.
 
@@ -92,6 +99,10 @@ class BaseEmitter:
     #: default and the subclass's value never arrives.  That produced
     #: RawBlocks tagged "" and eighteen red tests.
     RAW_FORMAT: ClassVar[str] = ""
+
+    def shown(self, index: int) -> str:
+        """What example *index*'s number reads: "3", or "2.1" by chapter."""
+        return self.numbers.get(index) or str(index + 1)
 
     def example(self, ex: Example) -> str:      # pragma: no cover - abstract
         raise NotImplementedError(
@@ -193,7 +204,7 @@ class BaseEmitter:
             )
 
         wrap = self.brackets.wrap_example
-        numbers = [ex.custom_label or wrap(str(ex.index + 1)) for ex in examples] \
+        numbers = [ex.custom_label or wrap(self.shown(ex.index)) for ex in examples] \
             or [wrap("1")]
         number = max(
             runs_width_cm(self.inline.runs(n), lay.em_cm, lay.sc_ratio,

@@ -285,7 +285,8 @@ def main(argv: list[str] | None = None) -> int:
     emitter = emitter_for(args.to, layout=layout, split=not args.no_split,
                           brackets=parsed.brackets, labels=parsed.labels,
                           custom_labels=parsed.custom_labels,
-                          macros=parsed.macros)
+                          macros=parsed.macros, numbers=parsed.numbers,
+                          within=parsed.within)
     emitter.prepare(parsed.examples)
     blocks = {ex.index: emitter.example(ex) for ex in parsed.examples}
 
@@ -375,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
                 footnotes=emitter.footnotes)
         else:
             content = postprocess.read(raw_odt, "content.xml")
-            content = postprocess.inject_sequence_decls(content)
+            content = postprocess.inject_sequence_decls(content, parsed.within)
             content = postprocess.inject_automatic_styles(
                 content, emitter.styles_fragment())
             content = headings.unnumber_odt_headings(content)

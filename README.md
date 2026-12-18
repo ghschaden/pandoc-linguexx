@@ -93,7 +93,7 @@ Read warnings before using the result; `-q` hides them.
 
 | Component | Status and limits of the evidence |
 |---|---|
-| Converter | Targets linguexx 1.5; ODT and DOCX regression tests include rendered output. See the feature and limitation tables below. |
+| Converter | Targets linguexx 1.5.1; ODT and DOCX regression tests include rendered output. See the feature and limitation tables below. |
 | Writer extension | Uses real Writer operations in its separate macro suite; the declared minimum version is not a promise that every historical version is tested. |
 | OnlyOffice add-in | Published; repository records desktop checks with 9.4 and a separate Document Builder suite. Headless checks do not replace desktop acceptance tests. |
 | Word converter output | The original sample passed Word 365 checks on 2026-09-25; that result does not validate subsequent add-in changes. |
@@ -308,10 +308,20 @@ grid, and until 2026-09-26 a banded or paradigm example's cell widths
 disagreed with its grid — invisible in the other two, letters in slivers in
 OnlyOffice. They agree now, and a test holds them to it.
 
+New in the converter's **1.5.1 support**:
+
+- Dialogues: `\a.[A:]` sets "A:" in place of the letter and steps none,
+  and a `\ref` to such an item prints its example's number. A `\z.`
+  followed by `\a.` in the same example closes only the letters and starts
+  a new list lettered from a, as linguex allows. Both used to lose text.
+- `\counterwithin{ExNo}{chapter}` (or `{section}`): examples are numbered
+  "(1.1)", "(2.1)", "(A.1)" in an appendix, by fields that restart at each
+  chapter -- see the table below for what Writer and Word cannot follow.
+
 The `.odt` target remains the reference one: it is what the Writer macro,
 the reference document and the French manual are about.
 
-**Targets linguexx 1.5.** Right-to-left glosses are excluded.
+**Targets linguexx 1.5.1.** Right-to-left glosses are excluded.
 See [the 1.5 compatibility review](plan-linguexx-1.5.md) for changes and validation.
 The limitations below apply to both output formats unless stated otherwise.
 
@@ -331,6 +341,7 @@ Unless a row says otherwise, this is true of both targets.
 |---|---|
 | `\ex.` inside `itemize`, `enumerate` or a footnote | not converted: `\ex` is deleted, and the example's text stays where it was as ordinary unnumbered text, after a stray full stop |
 | `\ex.[(4′)]` custom labels | printed literally; the counter is not stepped. A reference to one prints the label, as linguexx 1.4 does: "(4′)", a sub-example's "(4′a)", and without the brackets for `\pref`. It is text, not a field: a custom label is not a counter, and nothing renumbers it |
+| `\counterwithin{ExNo}{chapter}` | numbered "(1.1)" as linguexx 1.5.1 numbers it, by live fields that restart at each chapter: in the `.odt` the sequence shows the chapter's number, in the `.docx` a `STYLEREF n \n` and a `SEQ … \s n`, cached at LaTeX's number. An example before the first numbered chapter, or after a `\chapter*` and before the next numbered one, warns: LaTeX goes on with the last number, "(0.1)" or "(1.3)", and Writer restarts. LibreOffice opening the `.docx` ignores `SEQ \s` and counts through; read it as the `.odt`. `\counterwithin*{ExNo}` warns and numbers through, as does a `secnumdepth` that leaves the chapter unnumbered, where LaTeX prints "(0.1)", "(0.2)" throughout. `docx2linguexx` writes such examples back numbered through, and says so |
 | `\mvto`, `\mvfrom` movement arrows | the arrows are not drawn; the words they mark are kept, and the run says so once |
 | `\verb`, `\Verb`, `\lstinline` inside an example | printed as linguexx prints them, a starred one's spaces as visible spaces (␣). Their options (`\Verb*[formatcom=…]`, `\lstinline[basicstyle=…]`) are dropped. The `.odt` sets them in the code face, the `.docx` as ordinary text |
 | `\exsource{…}` | rendered inline at the end, not flush right |
@@ -705,7 +716,7 @@ python3 spikes/s1_passthrough.py   # re-run if the pandoc version changes
 With the development dependencies installed, `python -m pytest` is enough — `pyproject.toml` sets `pythonpath = ["src"]`, so
 no `PYTHONPATH` is required. Use the Python environment where you installed
 `.[dev]`; install Ruff separately for linting. The corpus tests also require
-a sibling `../linguexx` checkout at the target version (1.5). A regenerated
+a sibling `../linguexx` checkout at the target version (1.5.1). A regenerated
 golden is **read before it is committed**; regenerating without reading
 records whatever the code now does, bug included.
 

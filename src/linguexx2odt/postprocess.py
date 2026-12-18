@@ -31,33 +31,35 @@ import re
 import zipfile
 from pathlib import Path
 
-SEQ_DECLS = (
-    "<text:sequence-decls>"
-    '<text:sequence-decl text:display-outline-level="0" text:name="NumEx"/>'
-    "</text:sequence-decls>"
-)
 
-
-def inject_sequence_decls(content: str) -> str:
+def inject_sequence_decls(content: str, within: int | None = None) -> str:
     """Declare NumEx as the first child of ``<office:text>``.
+
+    *within*: the outline level \\counterwithin{ExNo}{...} names.  The
+    sequence then shows that heading's number, "2.1", and restarts at each
+    (measured: LibreOffice prints and refers to "(A.1)" in an appendix).
 
     S2 showed LibreOffice tolerates the declaration being absent, but it
     writes one itself on every save, so emitting it keeps our output and a
     round-tripped file identical.
     """
+    decl = '<text:sequence-decl text:display-outline-level="0" text:name="NumEx"/>'
+    if within:
+        decl = (f'<text:sequence-decl text:display-outline-level="{within}"'
+                ' text:separation-character="." text:name="NumEx"/>')
     if "<text:sequence-decls" in content:
         if 'text:name="NumEx"' in content:
             return content
         return content.replace(
             "</text:sequence-decls>",
-            '<text:sequence-decl text:display-outline-level="0" text:name="NumEx"/>'
-            "</text:sequence-decls>",
+            decl + "</text:sequence-decls>",
             1,
         )
     m = re.search(r"<office:text[^>]*>", content)
     if not m:
         raise ValueError("content.xml has no <office:text> element")
-    return content[: m.end()] + SEQ_DECLS + content[m.end() :]
+    return (content[: m.end()] + "<text:sequence-decls>" + decl
+            + "</text:sequence-decls>" + content[m.end() :])
 
 
 def inject_automatic_styles(content: str, fragment: str) -> str:

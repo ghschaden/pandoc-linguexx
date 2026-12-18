@@ -170,7 +170,7 @@ def read_docx(path: Path) -> Read:
     out = Read(ctx=ctx)
     parent = {c: p for p in root.iter() for c in p}
 
-    tables = []
+    tables, within = [], None
     for tbl in root.iter(U.w("tbl")):
         rows = U.read_rows(tbl, styles)
         if U.is_example_table(rows):
@@ -180,7 +180,16 @@ def read_docx(path: Path) -> Read:
         body = [r for r in rows if r and not U.is_spacer(r)]
         for name in (body[0][0].bookmarks if body and body[0] else []):
             out.marks.setdefault(name, k)
+        if within is None and body and body[0]:
+            within = U.number_within(body[0][0])
     marks = set(out.marks)
+    if within is not None:
+        # pandoc's LaTeX numbers no heading (secnumdepth), so \counterwithin
+        # there would print (0.1), (0.2), ...
+        ctx.warnings.append(
+            "the examples are numbered within headings (\\counterwithin{ExNo}); "
+            "they come back numbered through the document, as the headings "
+            "come back unnumbered")
 
     # linguexx counts the first sub-example level one way for the whole
     # document (\Exalph).  Roman only if every paradigm starts at "i.": a
@@ -228,7 +237,8 @@ def read_docx(path: Path) -> Read:
 def _sub_brackets(examples: list[Example], br: Brackets) -> Brackets:
     """\\SubExLBr and friends, from the first marker at each level."""
     for level, (lf, rf) in ((1, ("sub_l", "sub_r")), (2, ("subsub_l", "subsub_r"))):
-        it = next((i for e in examples for i in e.items if i.level == level), None)
+        it = next((i for e in examples for i in e.items
+                   if i.level == level and not i.custom), None)
         if it is None:
             continue
         core = U.marker_core(it.marker)
@@ -301,12 +311,23 @@ def example_source(ex: Example, label: str, sublabels: dict[int, str]) -> str:
     if ex.body is not None:
         return f"{head} {body_source(ex.body)}"
     lines = [f"{head} {_guard(ex.head)}" if ex.head else head]
-    level = 0
+    level, count = 0, {1: 0, 2: 0}
     for k, it in enumerate(ex.items):
-        if it.level < level:
+        while it.level < level:
             lines.append(r"\z.")
+            level -= 1
+        step = 0 if it.custom else 1
+        if it.level == level and it.ordinal != count[level] + step:
+            # a list lettered again from a: \z. closes this one, \a. opens
+            # the next (at the letters, linguexx 1.5.1)
+            lines.append(r"\z.")
+            level -= 1
+        opens = it.level > level
         level = it.level
-        cmd = _item_command(it.ordinal)
+        count[level] = (0 if opens else count[level]) + step
+        cmd = r"\a." if opens else _item_command(max(2, it.ordinal))
+        if it.custom:
+            cmd += f"[{it.marker}]"
         if k in sublabels:
             cmd += f"\\label{{{sublabels[k]}}}"
         if ex.shared:

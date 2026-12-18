@@ -52,17 +52,19 @@ def ref_name(index: int) -> str:
     return f"refNumEx{index}"
 
 
-def sequence_field(index: int) -> str:
-    """A live number-range field.  The cached value is a placeholder —
-    S2 proved LibreOffice recomputes it from the formula on load."""
+def sequence_field(index: int, shown: str = "") -> str:
+    """A live number-range field.  LibreOffice recomputes it from the
+    formula on load (S2), with the chapter's number before it when the
+    declaration says so (postprocess.inject_sequence_decls)."""
     return (
         f'<text:sequence text:ref-name="{ref_name(index)}" text:name="{SEQ_NAME}"'
-        f' text:formula="ooow:{SEQ_NAME}+1" style:num-format="1">{index + 1}</text:sequence>'
+        f' text:formula="ooow:{SEQ_NAME}+1" style:num-format="1">'
+        f'{shown or index + 1}</text:sequence>'
     )
 
 
 def sequence_ref(index: int, letter: str = "", brackets: Brackets | None = None,
-                 bare: bool = False) -> str:
+                 bare: bool = False, shown: str = "") -> str:
     """``(3)`` or ``(3a)`` — field plus literal letter, per the reference.
 
     The brackets are the document's (``\\ExLBr``/``\\ExRBr``), not always
@@ -74,7 +76,7 @@ def sequence_ref(index: int, letter: str = "", brackets: Brackets | None = None,
     left, right = ("", "") if bare else (esc(br.ex_l), esc(br.ex_r))
     return (
         f'{left}<text:sequence-ref text:reference-format="value"'
-        f' text:ref-name="{ref_name(index)}">{index + 1}</text:sequence-ref>'
+        f' text:ref-name="{ref_name(index)}">{shown or index + 1}</text:sequence-ref>'
         f"{esc(letter)}{right}"
     )
 
@@ -107,7 +109,8 @@ class Emitter(BaseEmitter):
 
     def reference(self, index: int, letter: str = "",
                   bare: bool = False) -> str:
-        return sequence_ref(index, letter, self.brackets, bare=bare)
+        return sequence_ref(index, letter, self.brackets, bare=bare,
+                            shown=self.shown(index))
 
     def section_reference(self, sec, form: str) -> str:
         # "chapter" is the heading's number as the outline numbers it,
@@ -207,7 +210,7 @@ class Emitter(BaseEmitter):
         if ex.custom_label:
             return self.inline.render(ex.custom_label)
         br = self.brackets
-        return esc(br.ex_l) + sequence_field(ex.index) + esc(br.ex_r)
+        return esc(br.ex_l) + sequence_field(ex.index, self.shown(ex.index)) + esc(br.ex_r)
 
     # -- table mode --------------------------------------------------------
     def _table(self, ex: Example) -> str:

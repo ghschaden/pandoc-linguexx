@@ -1,0 +1,21 @@
+\input{_preamble}
+\begin{document}
+% linguexx 1.5.1: \a.[A:] prints the label for the letter and steps none;
+% \z. then \a. in one example letters a new list from a.
+\ex. \label{d:p}\a.[A:] \label{d:q}How long by taxi?
+\z.
+\a. \label{d:one}B: One minute.
+\b. B: Two minutes' walk.
+
+\ex. \a. one \b.[X:] custom \c. two
+\d. [DP the dog] barked.
+\a. deeper \b.[Y:] deeper custom
+\z. \z. after the example.
+
+\ex. \a. \gll Wer kommt?\\
+who comes\\
+\z. \ag. Hans kommt.\\
+Hans comes\\
+
+See \ref{d:p}, \ref{d:q} and \ref{d:one}.
+\end{document}

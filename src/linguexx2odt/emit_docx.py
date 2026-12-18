@@ -103,7 +103,8 @@ def field_run(instr: str, cached: str) -> str:
     )
 
 
-def sequence_field(index: int, seq: str = "NumEx") -> str:
+def sequence_field(index: int, seq: str = "NumEx", shown: str = "",
+                   within: int | None = None) -> str:
     """The example number: a live counter, cached at its correct value.
 
     Bookmarked around the field alone and not the line, which is what makes
@@ -111,21 +112,32 @@ def sequence_field(index: int, seq: str = "NumEx") -> str:
     and the difference is not cosmetic.
     """
     name = bookmark_name(index)
+    shown = shown or str(index + 1)
+    if within:
+        # \counterwithin{ExNo}{chapter}: the heading's number and a count
+        # restarted at each such heading, both Word switches.  LibreOffice's
+        # import shows \n's number (not \s's: the title) and ignores SEQ \s,
+        # counting through (measured, 26.8); its readers want the .odt.
+        prefix, _, count = shown.rpartition(".")
+        number = (field_run(f"STYLEREF {within} \\n", prefix) + run(".")
+                  + field_run(f"SEQ {seq} \\* ARABIC \\s {within}", count))
+    else:
+        number = field_run(f"SEQ {seq} \\* ARABIC", shown)
     return (
         f'<w:bookmarkStart w:id="{index + 1}" w:name="{name}"/>'
-        + field_run(f"SEQ {seq} \\* ARABIC", str(index + 1))
+        + number
         + f'<w:bookmarkEnd w:id="{index + 1}"/>'
     )
 
 
 def sequence_ref(index: int, letter: str = "", brackets=None,
-                 bare: bool = False) -> str:
+                 bare: bool = False, shown: str = "") -> str:
     """A reference to that bookmark, cached at the number it resolves to."""
     from .latexutil import Brackets
 
     br = brackets or Brackets()
     left, right = ("", "") if bare else (esc(br.ex_l), esc(br.ex_r))
-    inner = field_run(f"REF {bookmark_name(index)} \\h", str(index + 1))
+    inner = field_run(f"REF {bookmark_name(index)} \\h", shown or str(index + 1))
     tail = run(letter) if letter else ""
     return (
         (run(left) if left else "")
@@ -197,7 +209,8 @@ class DocxEmitter(BaseEmitter):
 
     def reference(self, index: int, letter: str = "",
                   bare: bool = False) -> str:
-        return sequence_ref(index, letter, self.brackets, bare=bare)
+        return sequence_ref(index, letter, self.brackets, bare=bare,
+                            shown=self.shown(index))
 
     def section_reference(self, sec, form: str) -> str:
         # \w is the number in full context, "1.1"; without it, the text the
@@ -260,7 +273,7 @@ class DocxEmitter(BaseEmitter):
             return self._runs(ex.custom_label)
         br = self.brackets
         return ((run(br.ex_l) if br.ex_l else "")
-                + sequence_field(ex.index)
+                + sequence_field(ex.index, shown=self.shown(ex.index), within=self.within)
                 + (run(br.ex_r) if br.ex_r else ""))
 
     def _runs(self, latex: str) -> str:

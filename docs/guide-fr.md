@@ -11,7 +11,7 @@ Ce guide explique comment installer et utiliser les outils du projet :
 
 | Composant | État et portée des vérifications |
 |---|---|
-| Convertisseur | Cible linguexx 1.5 ; tests ODT/DOCX comprenant le rendu des documents. |
+| Convertisseur | Cible linguexx 1.5.1 ; tests ODT/DOCX comprenant le rendu des documents. |
 | Extension Writer | Suite distincte exécutant les commandes dans Writer ; le minimum déclaré ne signifie pas que toutes les anciennes versions sont testées. |
 | Complément OnlyOffice | Publié ; vérifications de bureau consignées avec 9.4 et suite Document Builder distincte. Les tests sans interface ne remplacent pas la validation dans l'application. |
 | Sortie du convertisseur dans Word | L'échantillon initial a passé les contrôles Word 365 le 25 septembre 2026 ; cela ne valide pas les évolutions ultérieures du complément. |
@@ -203,6 +203,17 @@ page, citations — est converti par pandoc comme d'habitude.
   `\TextNext`, `\pTextNext` et `\Refrange` sont aussi reconnus.
 - `\let\Exalph\ExLatinAlph` : lettres latines explicites pour les sous-exemples.
 
+### Ajouts pour linguexx 1.5.1
+
+- Dialogues : `\a.[A:]` pose « A: » à la place de la lettre sans
+  l'avancer, et un `\ref` vers cet élément imprime le numéro de l'exemple.
+  Un `\z.` suivi de `\a.` dans le même exemple ne ferme que les lettres et
+  ouvre une nouvelle liste à partir de a, comme le permet linguex. Les deux
+  perdaient du texte.
+- `\counterwithin{ExNo}{chapter}` (ou `{section}`) : exemples numérotés
+  « (1.1) », « (2.1) », « (A.1) » en annexe, par des champs qui repartent à
+  chaque chapitre ; le tableau A.6 dit ce que Writer et Word ne suivent pas.
+
 Les convertisseurs inverses récupèrent les gloses communes et retirent le
 remplissage morphémique sans insérer d'espaces dans les mots. Ils ne
 reconstruisent ni les déclarations de langue ni le réglage morphémique.
@@ -271,7 +282,7 @@ L'argument optionnel (forme orale) est abandonné.
 
 Sauf mention contraire, le tableau ci-dessous vaut pour les deux formats.
 
-**Cible linguexx 1.5.** Les gloses de droite à gauche sont exclues.
+**Cible linguexx 1.5.1.** Les gloses de droite à gauche sont exclues.
 Avec une version plus récente de linguexx, vérifier les fonctions utilisées
 contre ce tableau avant de se fier au résultat.
 
@@ -285,6 +296,7 @@ tableau dit lequel :
 |---|---|
 | `\ex.` dans `itemize`, `enumerate` ou une note | non converti : `\ex` est supprimé, et le texte de l'exemple reste en place, en texte ordinaire non numéroté, après un point isolé |
 | étiquettes personnalisées `\ex.[(4′)]` | imprimées littéralement ; le compteur n'avance pas. Un renvoi à l'une d'elles imprime l'étiquette, comme linguexx 1.4 : « (4′) », celui d'un sous-exemple « (4′a) », et sans les parenthèses pour `\pref`. C'est du texte, pas un champ : une étiquette personnalisée n'est pas un compteur, et rien ne la renumérote |
+| `\counterwithin{ExNo}{chapter}` | numérotés « (1.1) » comme linguexx 1.5.1, par des champs vivants qui repartent à chaque chapitre : dans le `.odt` la séquence montre le numéro du chapitre, dans le `.docx` un `STYLEREF n \n` et un `SEQ … \s n`, dont la valeur en cache est celle de LaTeX. Un exemple avant le premier chapitre numéroté, ou après un `\chapter*` et avant le chapitre numéroté suivant, est signalé : LaTeX poursuit le dernier numéro, « (0.1) » ou « (1.3) », et Writer repart. LibreOffice ouvrant le `.docx` ignore `SEQ \s` et compte d'un bout à l'autre ; lire plutôt le `.odt`. `\counterwithin*{ExNo}` est signalé et numéroté d'un bout à l'autre, de même qu'un `secnumdepth` qui laisse le chapitre sans numéro, où LaTeX imprime « (0.1) », « (0.2) » partout. `docx2linguexx` rend ces exemples numérotés d'un bout à l'autre, et le dit |
 | flèches de déplacement `\mvto`, `\mvfrom` | les flèches ne sont pas dessinées ; les mots qu'elles marquent restent, et l'exécution le dit une fois |
 | `\verb`, `\Verb`, `\lstinline` dans un exemple | imprimés comme linguexx les imprime, les espaces d'une forme étoilée en espaces visibles (␣). Leurs options (`\Verb*[formatcom=…]`, `\lstinline[basicstyle=…]`) sont abandonnées. Le `.odt` les compose dans la police du code, le `.docx` en texte ordinaire |
 | `\exsource{…}` | rendu en ligne à la fin, pas aligné à droite |

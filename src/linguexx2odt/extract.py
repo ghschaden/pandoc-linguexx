@@ -33,6 +33,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 from .inline import KNOWN_COMMANDS
+from .equations import heading_levels, within as counter_within
 from .gloss import COMMANDS as GLOSS_COMMANDS, Settings, morphemes
 from .ir import Body, Example, Item, Tier
 from .macros import Macro
@@ -220,6 +221,11 @@ class ParseResult:
     """label -> (example index, sub-example marker or '')."""
     sublabels: frozenset[str] = frozenset()
     r"""The labels set with \sublabel, which a range may end on bare."""
+    numbers: dict[int, str] = field(default_factory=dict)
+    r"""example index -> its number as printed, without brackets: "3", or
+    "2.1" under \counterwithin{ExNo}{chapter}.  A custom label has none."""
+    within: int | None = None
+    r"""The heading level \counterwithin{ExNo}{...} numbers examples within."""
     macros: dict[str, Macro] = field(default_factory=dict)
     """The document's own macros, for the renderer to expand in examples."""
     brackets: Brackets = field(default_factory=Brackets)
@@ -282,6 +288,8 @@ def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
                 if name == "z" and dotted:
                     if subdepth >= 2:
                         subdepth -= 1
+                    elif subdepth == 1 and _reopens(src, live, end + 1):
+                        subdepth = 0
                     else:
                         j = end + 1
                         while True:  # swallow a run of \z. we are ending on
@@ -308,6 +316,14 @@ def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
                 return i, "par", i
         i += 1
     return n, "eof", n
+
+
+def _reopens(src: str, live: list[bool], i: int) -> bool:
+    r"""linguexx 1.5.1: a ``\z.`` closing the letters closes only them when
+    the rest of the example holds an ``\a.`` or ``\ag.`` -- a dialogue,
+    question and answers lettered from a in one example."""
+    stop, _, _ = _find_end(src, live, i)
+    return any(live[i + m.start()] for m in re.finditer(r"\\ag?\.", src[i:stop]))
 
 
 # --------------------------------------------------------------------------
@@ -552,26 +568,35 @@ def _parse_items(body_src: str, shorthand: bool, warn, settings: Settings | None
             continue
         m = SUB_RE.fullmatch(sep)
         letter, g = m.group(1), bool(m.group(2))
+        # \a.[A:] (linguexx 1.5.1): printed for the letter, which it does
+        # not step.  Glued only: "\a. [DP" is text, and \ag. takes none.
+        opt = None if g or letter > "f" else find_optional(chunk, 0)
+        custom = ""
+        if opt is not None:
+            custom, chunk = opt[0], chunk[opt[1]:]
         if letter == "a":
             level = min(2, level + 1)
-            counters[level] = 1
+            counters[level] = 0
             if level == 2:
                 warn("second sub-example level rendered as roman numerals, indented")
         else:
             level = max(1, level)
+        if not custom:
             counters[level] += 1
-        # a \z. inside this chunk pops a level for whatever follows
+        # a \z. inside this chunk pops a level for whatever follows; at the
+        # letters, only before a new \a. (_find_end), which reopens them
         chunk_body, pops = _strip_pops(chunk)
         items.append(
             Item(
                 level=level,
                 ordinal=counters[level],
-                marker=_marker(level, counters[level]),
+                marker=custom or _marker(level, counters[level]),
                 body=_parse_body(chunk_body, shorthand or g, warn, settings),
+                custom=bool(custom),
             )
         )
         for _ in range(pops):
-            level = max(1, level - 1)
+            level = max(0, level - 1)
     return head, tuple(items)
 
 
@@ -699,6 +724,9 @@ def parse(src: str) -> ParseResult:
     if brackets != Brackets():
         examples = [_redecorate(ex, brackets) for ex in examples]
 
+    within = _numbered_within(strip_comments(src), warnings.append)
+    numbers = _numbers(src, live, examples, [sp[0] for sp in spans], within,
+                       warnings.append)
     labels = _collect_labels(examples, brackets)
     custom_labels = _collect_custom_labels(examples, brackets)
     sublabels = _sublabels(src, live)
@@ -726,7 +754,95 @@ def parse(src: str) -> ParseResult:
         sublabels=sublabels,
         macros=macros,
         brackets=brackets,
+        numbers=numbers,
+        within=within,
     )
+
+
+_SECNUMDEPTH = re.compile(r"\\setcounter\s*\{secnumdepth\}\s*\{\s*(-?\d+)?[^}]*\}")
+
+
+def _numbered_within(src: str, warn) -> int | None:
+    r"""The heading level \counterwithin{ExNo}{...} names -- unless
+    secnumdepth leaves that heading unnumbered, where LaTeX never steps its
+    counter and prints "(0.1)", "(0.2)", ... throughout.  The headings are
+    numbered here regardless, so the examples are numbered through instead,
+    and the run says so.  (*src* without its comments.)"""
+    within = counter_within(src, "ExNo")
+    if within is None:
+        return None
+    name = heading_levels(src)[within - 1]
+    depth = {"chapter": 0, "section": 1, "subsection": 2, "subsubsection": 3}[name]
+    # a value that is no number (-\maxdimen, as pandoc writes) turns all off
+    set_to = [int(m.group(1)) if m.group(1) else -99 for m in _SECNUMDEPTH.finditer(src)]
+    if any(d < depth for d in set_to):
+        warn(f"\\counterwithin{{ExNo}}{{{name}}} with secnumdepth leaving \\{name} "
+             f"unnumbered: LaTeX prints (0.1), (0.2), ... throughout; the examples "
+             f"are numbered through the document instead")
+        return None
+    return within
+
+
+_APPENDIX = re.compile(r"\\appendix(?![a-zA-Z@])")
+_HEADING = re.compile(r"\\(chapter|section|subsection|subsubsection)(?![a-zA-Z])(\*?)")
+
+
+def _numbers(src: str, live: list[bool], examples: list[Example], starts: list[int],
+             within: int | None, warn) -> dict[int, str]:
+    r"""What each example's number field shows, for its cached value: the
+    count of numbered examples, prefixed under \counterwithin{ExNo}{chapter}
+    with the heading's number, "2.1" (linguexx 1.5.1 brackets it, "(2.1)").
+
+    Writer numbers such a field from the heading before it, as LaTeX does --
+    except before the first numbered heading of that level, or after an
+    unnumbered one (\chapter*) or a higher one alone: LaTeX goes on with
+    the last number, "(0.1)" or "(1.3)", and Writer restarts.  Those warn.
+    """
+    star = re.search(r"\\counterwithin\*\s*\{ExNo\}", src)
+    if star and live[star.start()]:
+        warn(r"\counterwithin*{ExNo}{...} restarts the examples without a "
+             "prefix, which a Writer or Word number field cannot do; they are "
+             "numbered through the document")
+    levels = heading_levels(src)
+    begin = max(src.find(r"\begin{document}"), 0)
+    marks = sorted(
+        [(h.start(), levels.index(h.group(1)) + 1, bool(h.group(2)))
+         for h in _HEADING.finditer(src, begin)
+         if live[h.start()] and h.group(1) in levels]
+        + [(a.start(), 0, False)
+           for a in _APPENDIX.finditer(src, begin) if live[a.start()]])
+    counts = [0] * (len(levels) + 1)
+    appendix, settled, n, k = False, False, 0, 0
+    out: dict[int, str] = {}
+    for ex, start in zip(examples, starts):
+        while k < len(marks) and marks[k][0] < start:
+            _pos, level, starred = marks[k]
+            k += 1
+            if within is None or level > within:
+                continue
+            if level == 0:          # \appendix: chapters (or sections) lettered anew
+                appendix, counts = True, [0] * len(counts)
+            elif starred:
+                settled = False
+            else:
+                counts[level] += 1
+                counts[level + 1:] = [0] * (len(counts) - level - 1)
+                settled = level == within
+                if settled:
+                    n = 0
+        if ex.custom_label:
+            continue
+        n += 1
+        if within is None:
+            out[ex.index] = str(n)
+            continue
+        top = chr(ord("A") - 1 + counts[1]) if appendix and counts[1] else str(counts[1])
+        out[ex.index] = ".".join([top] + [str(c) for c in counts[2:within + 1]] + [str(n)])
+        if not settled:
+            warn(f"line {ex.line}: example {out[ex.index]} under \\counterwithin is not "
+                 f"after a numbered \\{levels[within - 1]}, so Writer and Word number it "
+                 f"from the heading before it, not as LaTeX does; move it after one")
+    return out
 
 
 def _redecorate(ex: Example, brackets: Brackets) -> Example:
@@ -734,7 +850,7 @@ def _redecorate(ex: Example, brackets: Brackets) -> Example:
     if not ex.items:
         return ex
     return replace(ex, items=tuple(
-        replace(it, marker=_marker(it.level, it.ordinal, brackets))
+        it if it.custom else replace(it, marker=_marker(it.level, it.ordinal, brackets))
         for it in ex.items
     ))
 
@@ -1151,8 +1267,7 @@ def _collect_custom_labels(examples: list[Example],
         for it in ex.items:
             for name in (it.body.label, *it.body.more_labels):
                 if name:
-                    custom[name] = (ex.custom_label,
-                                    _ordinal_text(it.level, it.ordinal, brackets))
+                    custom[name] = (ex.custom_label, _item_letter(it, brackets))
     return custom
 
 
@@ -1169,5 +1284,11 @@ def _collect_labels(examples: list[Example],
         for it in ex.items:
             for name in (it.body.label, *it.body.more_labels):
                 if name:
-                    labels[name] = (ex.index, _ordinal_text(it.level, it.ordinal, brackets))
+                    labels[name] = (ex.index, _item_letter(it, brackets))
     return labels
+
+
+def _item_letter(it: Item, brackets: Brackets | None) -> str:
+    r"""What a \ref to a sub-example adds to the number: its letter, or
+    nothing for \a.[A:], which refers as its example (linguexx 1.5.1)."""
+    return "" if it.custom else _ordinal_text(it.level, it.ordinal, brackets)

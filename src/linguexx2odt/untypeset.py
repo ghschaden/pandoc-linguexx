@@ -215,7 +215,7 @@ def para_style(p: ET.Element, styles: Styles) -> str:
 
 @dataclass
 class Segment:
-    kind: str                       # text | seq | ref | tree | note
+    kind: str                       # text | seq | styleref | ref | tree | note
     text: str = ""                  # text, or a field's cached result
     commands: frozenset[str] = frozenset()
     target: str = ""                # ref: the bookmark; note: the id
@@ -335,6 +335,9 @@ def read_para(p: ET.Element, styles: Styles) -> Para:
             cached = "".join(s.text for s in f["result"] if s.kind == "text")
             if name == "SEQ":
                 emit(Segment("seq", cached))
+            elif name == "STYLEREF" and len(words) > 1:
+                # a chapter's number before the example's: \counterwithin
+                emit(Segment("styleref", cached, target=words[1]))
             elif name == "REF" and len(words) > 1:
                 emit(Segment("ref", cached, target=words[1]))
             else:
@@ -549,8 +552,14 @@ def _lead(rows: list[list[Cell]]) -> tuple[int, int | None]:
         return len([c for c in body[0] if c.style != ANNOT_PARA]) - 1, None
     # "a." and then "b." -- or "i." and "ii.", in a document counting its
     # first level in roman; "i." after "a." is the level below.
-    if body and len(body[0]) > 2 and marker_core(body[0][1].plain) in ("a", "i"):
-        if any(len(r) > 1 and marker_core(r[1].plain) in ("b", "i", "ii")
+    # A dialogue (linguexx 1.5.1) letters its answers from "a." again, and
+    # may label its items "A:" -- in place of a letter, and a first row.
+    first = body[0][1].plain.strip() if body and len(body[0]) > 2 else ""
+    custom = is_custom_marker(first)
+    if custom or marker_core(first) in ("a", "i"):
+        nexts = ("a", "b", "i", "ii") if custom else ("b", "i", "ii")
+        if any(len(r) > 1 and (marker_core(r[1].plain) in nexts
+                               or r[1].plain.strip() == first)
                for r in body[1:]):
             return 2, None
     return 1, None
@@ -692,8 +701,8 @@ def read_example(rows: list[list[Cell]], index: int, ctx: Context,
             custom = latex(number_cell)
     if has_marker:
         levels = _levels([b.marker for b in bodies], ctx, index, first)
-        items = tuple(Item(level=lv, ordinal=o, marker=b.marker, body=body)
-                      for b, body, (lv, o) in zip(bodies, built, levels))
+        items = tuple(Item(level=lv, ordinal=o, marker=b.marker, body=body, custom=c)
+                      for b, body, (lv, o, c) in zip(bodies, built, levels))
         ex = Example(index=index, placeholder="", custom_label=custom,
                      items=items,
                      shared=_body(shared, latex, ctx, index, force_tiers=True)
@@ -759,9 +768,18 @@ def _number_brackets(cell: Cell) -> Brackets:
     for s in cell.segments:
         if s.kind == "seq":
             seen = True
-        elif s.kind == "text":
+        elif s.kind == "styleref":
+            seen = None             # its "." before the SEQ is no bracket
+        elif s.kind == "text" and seen is not None:
             (after if seen else before).append(s.text)
     return Brackets(ex_l="".join(before).strip(), ex_r="".join(after).strip())
+
+
+def number_within(cell: Cell) -> int | None:
+    r"""The heading level an example number is counted within -- the
+    STYLEREF before its SEQ, \counterwithin{ExNo}{...} -- or None."""
+    return next((int(s.target) for s in cell.segments
+                 if s.kind == "styleref" and s.target.isdigit()), None)
 
 
 def _levels(markers: list[str], ctx: Context, index: int,
@@ -775,10 +793,15 @@ def _levels(markers: list[str], ctx: Context, index: int,
     A marker that continues the level it is at stays there; "i." after
     "h." is the ninth letter, not a deeper level.
     """
-    out: list[tuple[int, int]] = []
+    out: list[tuple[int, int, bool]] = []
     level, counts = 0, {1: 0, 2: 0}
     for m in markers:
         core = marker_core(m)
+        if is_custom_marker(m):
+            # \a.[A:]: in place of the letter, stepping none
+            level = level or 1
+            out.append((level, counts[level], True))
+            continue
         if level == 2 and core == count_as(second, counts[2] + 1):
             counts[2] += 1
         elif core == count_as(first, counts[1] + 1):
@@ -787,14 +810,24 @@ def _levels(markers: list[str], ctx: Context, index: int,
             counts[2] = 0
         elif level >= 1 and core == count_as(second, 1):
             level, counts[2] = 2, 1
+        elif core == count_as(first, 1):
+            # lettered from a again: \z. then \a. (linguexx 1.5.1)
+            level, counts[1], counts[2] = 1, 1, 0
         else:
             ctx.warnings.append(
                 f"example {index + 1}: sub-example marker {m!r} does not "
                 f"follow the one before it; numbered as the next one")
             level = level or 1
             counts[level] += 1
-        out.append((level, counts[level]))
+        out.append((level, counts[level], False))
     return out
+
+
+def is_custom_marker(marker: str) -> bool:
+    r"""A sub-example label no counter prints -- "A:", from \a.[A:]: one
+    with no lower-case letters or numeral between its brackets."""
+    marker = marker.strip()
+    return bool(marker) and re.fullmatch(r"[^A-Za-z]*[a-z]+[^A-Za-z]*", marker) is None
 
 
 def first_marker(rows: list[list[Cell]]) -> str | None:

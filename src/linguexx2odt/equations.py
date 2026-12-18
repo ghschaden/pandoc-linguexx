@@ -223,16 +223,23 @@ class Equation:
         return f"_Reflxeq{self.serial}"
 
 
-def within(src: str) -> int | None:
-    r"""The heading level \numberwithin{equation}{x} (or \counterwithin)
-    numbers equations within, from the preamble: pandoc makes \chapter
+def heading_levels(src: str) -> list[str]:
+    r"""The sectioning commands, outermost first: pandoc makes \chapter
     level 1 where a document has one, \section otherwise."""
-    m = re.search(r"\\(?:numberwithin|counterwithin)\s*\{equation\}\s*\{(\w+)\}", src)
-    if m is None:
-        return None
     levels = ["section", "subsection", "subsubsection"]
     if re.search(r"\\chapter\b", src):
         levels = ["chapter"] + levels
+    return levels
+
+
+def within(src: str, counter: str = "equation") -> int | None:
+    r"""The heading level \numberwithin{equation}{x} (or \counterwithin)
+    numbers equations within -- or *counter*, ExNo for the examples."""
+    m = re.search(r"\\(?:numberwithin|counterwithin)\s*\{%s\}\s*\{(\w+)\}"
+                  % re.escape(counter), src)
+    if m is None:
+        return None
+    levels = heading_levels(src)
     return levels.index(m.group(1)) + 1 if m.group(1) in levels else None
 
 
