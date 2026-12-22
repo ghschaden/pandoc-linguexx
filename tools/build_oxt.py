@@ -19,7 +19,7 @@
 
 """Package the Writer macro as a LibreOffice extension.
 
-    python3 tools/build_oxt.py [-o dist/linguexx-0.2.1.oxt]
+    python3 tools/build_oxt.py [-o dist/linguexx-0.2.2.oxt]
 
 An installed extension is the right way to hand this to someone who is not
 going to paste Basic into an IDE: it lands in the menu, it can carry a
@@ -28,7 +28,7 @@ no macro-security warning every time a file is opened.
 
 Install and remove with:
 
-    unopkg add   linguexx-0.2.1.oxt
+    unopkg add   linguexx-0.2.2.oxt
     unopkg remove net.schaden.linguexx
 """
 

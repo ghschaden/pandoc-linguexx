@@ -21,7 +21,7 @@ les mêmes opérations de composition et de modification.
   l'extension. Les vérifications de développement consignées utilisent LibreOffice 26.2 ;
   toutes les versions intermédiaires n’ont pas été testées. Installation possible sous
   Windows, macOS et Linux.
-- Le fichier de l'extension : **`linguexx-0.2.1.oxt`**, à télécharger sur
+- Le fichier de l'extension : **`linguexx-0.2.2.oxt`**, à télécharger sur
   la [dernière version publiée](https://github.com/ghschaden/pandoc-linguexx/releases/latest)
   (ou à fabriquer soi-même, § 11).
 
@@ -37,7 +37,7 @@ C'est la méthode à utiliser dans la quasi-totalité des cas.
 
 1. **Fermez LibreOffice** (tous les documents, et sous Windows le
    démarrage rapide dans la zone de notification).
-2. **Double-cliquez sur `linguexx-0.2.1.oxt`.**
+2. **Double-cliquez sur `linguexx-0.2.2.oxt`.**
    LibreOffice s'ouvre sur le **Gestionnaire des extensions** et propose
    l'installation.
 3. Acceptez, puis fermez la fenêtre.
@@ -81,7 +81,7 @@ C:\Program Files\LibreOffice\program\unopkg.exe
 Ouvrez l'invite de commandes (`cmd`) et tapez :
 
 ```
-"C:\Program Files\LibreOffice\program\unopkg.exe" add linguexx-0.2.1.oxt
+"C:\Program Files\LibreOffice\program\unopkg.exe" add linguexx-0.2.2.oxt
 ```
 
 Les guillemets sont nécessaires à cause de l'espace dans « Program
@@ -93,11 +93,11 @@ est `C:\Program Files (x86)\LibreOffice\program\`.
 `unopkg` est à l'intérieur du paquet d'application :
 
 ```
-/Applications/LibreOffice.app/Contents/MacOS/unopkg add linguexx-0.2.1.oxt
+/Applications/LibreOffice.app/Contents/MacOS/unopkg add linguexx-0.2.2.oxt
 ```
 
 Ouvrez le **Terminal** (Applications ▸ Utilitaires) et collez cette ligne
-en remplaçant `linguexx-0.2.1.oxt` par le chemin réel du fichier — le plus
+en remplaçant `linguexx-0.2.2.oxt` par le chemin réel du fichier — le plus
 simple est de taper la commande jusqu'à `add `, puis de **glisser le
 fichier depuis le Finder** dans la fenêtre du Terminal.
 
@@ -106,7 +106,7 @@ fichier depuis le Finder** dans la fenêtre du Terminal.
 `unopkg` est normalement dans le `PATH` :
 
 ```
-unopkg add linguexx-0.2.1.oxt
+unopkg add linguexx-0.2.2.oxt
 ```
 
 Sinon, il est à côté du binaire de LibreOffice, typiquement
@@ -124,7 +124,7 @@ Vous devez voir :
 
 ```
 Identifier: net.schaden.linguexx
-  Version: 0.2.1
+  Version: 0.2.2
   is registered: yes
 ```
 
@@ -137,7 +137,7 @@ Réinstaller par-dessus une version déjà présente demande l'option `-f`
 (*force*) :
 
 ```
-unopkg add -f linguexx-0.2.1.oxt
+unopkg add -f linguexx-0.2.2.oxt
 ```
 
 Par l'interface, le Gestionnaire des extensions propose de remplacer la

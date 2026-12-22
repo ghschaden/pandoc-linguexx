@@ -52,7 +52,7 @@
 \title{\textbf{pandoc-linguexx}\\[4pt]
   \large Converting linguexx documents to LibreOffice Writer and Word}
 \author{Gerhard Schaden}
-\date{Version 0.2.1 \quad\textbullet\quad targets linguexx~1.5.1\\ December 2026}
+\date{Version 0.2.2 \quad\textbullet\quad targets linguexx~1.5.1\\ December 2026}
 
 \begin{document}
 \maketitle
@@ -839,7 +839,7 @@ character metrics, and reads the actual page instead of relying on
 \item \menu{Example layout\ldots} sets the indents and the spacing, which
   belong to the document.
 \end{itemize}
-Install it as a LibreOffice extension: add \file{linguexx-0.2.1.oxt} (from
+Install it as a LibreOffice extension: add \file{linguexx-0.2.2.oxt} (from
 the project's latest release, or \texttt{python3 tools/build\_oxt.py}) in
 \menu{Tools \textrightarrow{} Extension Manager}. \file{docs/macro.md}
 describes it in full.
@@ -929,6 +929,8 @@ a list or table inside an example & not supported: an example table cannot
 \texttt{[phantomalign]} & judgment marks get a column of their own\\
 \cs{GlossTierFont}, \cs{SetLeipzig}, \cs{DeclareJudgment} & the styles and
   the literal marks are used\\
+\cs{jdg}\{\ldots\} outside an example & the mark is printed where it is
+written; the spoken text of \cs{jdg}[\ldots] is dropped, in examples too \\
 \cs{lpzglist}, \cs{lpzgadd} & the list of abbreviations is deleted, and the
   run says so; type it by hand. The \cs{lpzg} labels are converted\\
 a reference to a sub-sub-example & printed without its sub-example's letter,

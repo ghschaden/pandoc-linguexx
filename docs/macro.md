@@ -48,13 +48,13 @@ before restarting. The French manual also provides optional platform-specific
 
 ### As an extension (recommended)
 
-Download `linguexx-0.2.1.oxt` from the
+Download `linguexx-0.2.2.oxt` from the
 [latest release](https://github.com/ghschaden/pandoc-linguexx/releases/latest)
 and add it in *Tools ▸ Extension Manager*, or build it from a checkout:
 
 ```
 python3 tools/build_oxt.py
-unopkg add dist/linguexx-0.2.1.oxt
+unopkg add dist/linguexx-0.2.2.oxt
 ```
 
 It appears as a **LinguExx** menu in Writer, with four commands —
