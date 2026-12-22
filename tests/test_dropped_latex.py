@@ -25,7 +25,9 @@ fourth is reported by the run that meets it.
 
 from __future__ import annotations
 
+import re
 import shutil
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -167,3 +169,41 @@ Prose \altn{est}{*sont} and \altg{a}{b}.
         assert any(name in w for w in avoid), (name, avoid)
     assert not any("ranged reference" in w for w in avoid), \
         "a range is representable; it is not something to avoid"
+
+
+LPZG_PROSE = r"""\documentclass{article}
+\usepackage{linguexx}
+\begin{document}
+\section{The \lpzg{abl} case}
+The marker \lpzg{acc} and \lpzg{\textbf{f}.pl}, \verb|\lpzg{x}|.\footnote{In \lpzg{3sg.pst} forms.}
+
+\begin{table}\caption{All \lpzg{dat}}\begin{tabular}{l}\lpzg{nom}\end{tabular}\end{table}
+\end{document}
+"""
+
+
+@pandoc
+@pytest.mark.parametrize("target", ["odt", "docx"])
+def test_a_leipzig_label_outside_an_example_is_kept(
+        target: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    r"""\lpzg in prose was deleted: "The marker appears here"."""
+    tex, out = tmp_path / "p.tex", tmp_path / f"p.{target}"
+    tex.write_text(LPZG_PROSE, encoding="utf-8")
+    assert main([str(tex), "--to", target, "-o", str(out)]) == 0
+    assert "lpzg" not in capsys.readouterr().err
+
+    parts = {"odt": ["content.xml"],
+             "docx": ["word/document.xml", "word/footnotes.xml"]}[target]
+    with zipfile.ZipFile(out) as z:
+        xml = "".join(z.read(p).decode("utf-8") for p in parts)
+        styles = xml + z.read("styles.xml" if target == "odt"
+                              else "word/styles.xml").decode("utf-8")
+    text = re.sub(r"<[^>]*>", "", xml)
+    for label in ("The abl case", "The marker acc and f.pl", "In 3sg.pst forms",
+                  "All dat", "nom", r"\lpzg{x}"):
+        assert label in text, label
+    assert ("small-caps" if target == "odt" else "w:smallCaps") in styles
+    if target == "docx":
+        for label in ("abl", "acc", "3sg.pst", "dat", "nom"):
+            assert re.search(r"<w:smallCaps\s*/></w:rPr><w:t[^>]*>" + re.escape(label),
+                             re.sub(r">\s+<", "><", xml)), label

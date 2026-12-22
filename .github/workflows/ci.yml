@@ -20,6 +20,9 @@ env:
 # release is a new LibreOffice, and that should be a commit of its own,
 # not a Monday's surprise.  24.04 is what every run so far had.
 #
+# Every job has a time limit: an apt-get once hung for half an hour, and
+# GitHub's own limit is six.  A normal job takes three minutes.
+#
 # The actions are at the first major version that runs on Node 24 (checked
 # in each action's action.yml); Node 20 is deprecated on the runners.
 
@@ -29,6 +32,7 @@ jobs:
   # suite is a lint that reports after the reader has moved on.
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - name: Install ruff
@@ -41,6 +45,7 @@ jobs:
   test:
     name: Python ${{ matrix.python }} / Pandoc ${{ matrix.pandoc }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -118,6 +123,7 @@ jobs:
   # and nothing else.
   addin:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -142,6 +148,7 @@ jobs:
   # thrown away.  Cached, being 68 MB.
   onlyoffice:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       DOCBUILDER_VER: "9.4.0"
       DOCBUILDER_SHA256: "15c02892fea158b76ad343f4d580763c30cbd151a98f0595478d7b6f8599437a"
@@ -203,6 +210,7 @@ jobs:
   # green this workflow exists to prevent.
   macro:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 

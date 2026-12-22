@@ -361,7 +361,7 @@ Unless a row says otherwise, this is true of both targets.
 | `\GlossTransSide` | warns; converted as an ordinary example, with the translation below. Deliberate — see below |
 | `[phantomalign]`, `\GlossPhantomAlign` | intentionally unsupported, with no support planned; warns; judgment marks get their own column instead of a gutter |
 | `\GlossTierFont`, `\SetLeipzig`, `\DeclareJudgment` | warn; the reference document's styles and the literal marks are used |
-| `\lpzglist`, `\lpzgadd` | not supported: the list of abbreviations is deleted, and the run names the command. The `\lpzg` labels themselves are converted, and a heading you typed above the list stays, with nothing under it; type the list by hand in the converted document |
+| `\lpzglist`, `\lpzgadd` | not supported: the list of abbreviations is deleted, and the run names the command. The `\lpzg` labels themselves are converted, in prose, headings, captions and footnotes as in examples, and a heading you typed above the list stays, with nothing under it; type the list by hand in the converted document |
 | `[langsci]`, the `\ea … \z` front-end | warns; `\ea` and `\z` are deleted, and the example's text stays as ordinary unnumbered text |
 | `\SetAltSpoken`, `\SetAnnotSpoken`, `\SetJudgmentSpoken` | ignored — they describe what a PDF screen reader says, which has no ODT counterpart |
 | gb4e `exe`/`xlist` syntax | intentionally out of scope, with no support planned; deleted: the environment goes with everything in it, the example's text included |
