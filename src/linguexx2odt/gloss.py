@@ -58,6 +58,13 @@ class Settings:
                     start = i
                     continue
                 i = end
+                if name == "jdg":
+                    # \jdg[<spoken>]{<mark>}: for a screen reader, no word
+                    at = len(src) - len(src[end:].lstrip())
+                    opt = find_optional(src, at)
+                    if opt:
+                        out.append(src[start:end])
+                        i = start = opt[1]
             else:
                 i += 1
         return "".join(out) + src[start:], state

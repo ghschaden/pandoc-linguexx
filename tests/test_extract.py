@@ -176,3 +176,20 @@ def test_exalph_set_to_something_else_is_said() -> None:
     res = parse(EXALPH % r"\let\Exalph\fnsymbol")
     assert [i.marker for i in res.examples[0].items][:2] == ["a.", "b."]
     assert any(r"\Exalph is set to" in w for w in res.warnings)
+
+
+@pytest.mark.parametrize("example", [
+    "\\ex. \\jdg{}{??} Inside.",
+    "\\ex. A word \\jdg{}{*}here.",
+    "\\ex. \\a. \\jdg{}{??} One.\n\\b. Two.",
+    "\\exg. \\jdg{}{??} Der Hund\\\\\n the dog\\\\",
+    "\\exg. Der \\jdg{}{*}Hund\\\\\n the dog\\\\\n\\glt \\jdg{}{*}`The dog'",
+])
+def test_the_spoken_text_of_a_judgment_is_no_part_of_the_example(example: str) -> None:
+    r"""\jdg[not good]{??} was no judgment: the .odt lost the mark, the .docx
+    printed the source, and in a gloss it was one word too many."""
+    def shape(option: str):
+        ex = parse("\\begin{document}\n" + example.replace("\\jdg{}", "\\jdg" + option)
+                   + "\n\n\\end{document}").examples[0]
+        return ex.body, ex.items
+    assert shape("[not good]") == shape("")

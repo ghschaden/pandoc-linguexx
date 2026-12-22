@@ -75,10 +75,12 @@ def _check_xml(document: Path) -> None:
                         f"converted document has malformed XML in {name}: {exc}") from exc
 
 
-#: \lpzg outside the examples, which are not pandoc's to read.  It does not
-#: know the command and kept it raw, and both writers delete raw LaTeX: "The
-#: marker \lpzg{acc} appears" became "The marker appears".
-LPZG_FOR_PANDOC = r"\newcommand{\lpzg}[1]{\textsc{#1}}"
+#: linguexx's \lpzg and \jdg outside the examples, which are not pandoc's to
+#: read.  It does not know them and kept them raw, and both writers delete raw
+#: LaTeX: "The marker \lpzg{acc} appears" became "The marker appears".
+#: \jdg's option is what a screen reader says.
+COMMANDS_FOR_PANDOC = (r"\newcommand{\lpzg}[1]{\textsc{#1}}"
+                       r"\newcommand{\jdg}[2][]{#2}")
 
 
 def _check_pandoc_version() -> str:
@@ -321,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         tmp = Path(tmpdir)
         residue = tmp / "residue.tex"
         # On the document's first line, so pandoc's line numbers stay right.
-        residue.write_text(LPZG_FOR_PANDOC + parsed.residue, encoding="utf-8")
+        residue.write_text(COMMANDS_FOR_PANDOC + parsed.residue, encoding="utf-8")
 
         # +raw_tex so that a command pandoc does not know survives as a
         # RawInline instead of being dropped on the floor.  \pref and the

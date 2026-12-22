@@ -207,3 +207,21 @@ def test_a_leipzig_label_outside_an_example_is_kept(
         for label in ("abl", "acc", "3sg.pst", "dat", "nom"):
             assert re.search(r"<w:smallCaps\s*/></w:rPr><w:t[^>]*>" + re.escape(label),
                              re.sub(r">\s+<", "><", xml)), label
+
+
+@pandoc
+@pytest.mark.parametrize("target", ["odt", "docx"])
+def test_a_judgment_outside_an_example_is_kept(
+        target: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    r"""\jdg in prose was deleted, and "*bad" read "bad"."""
+    tex, out = tmp_path / "j.tex", tmp_path / f"j.{target}"
+    tex.write_text(
+        "\\documentclass{article}\n\\usepackage{linguexx}\n\\begin{document}\n"
+        "Say \\jdg{*}bad, \\jdg{\\#}odd, \\jdg[marginal]{??}so.\n"
+        "\\end{document}\n", encoding="utf-8")
+    assert main([str(tex), "--to", target, "-o", str(out)]) == 0
+    assert "jdg" not in capsys.readouterr().err
+    part = "content.xml" if target == "odt" else "word/document.xml"
+    with zipfile.ZipFile(out) as z:
+        text = re.sub(r"<[^>]*>", "", z.read(part).decode("utf-8"))
+    assert "Say *bad, #odd, ??so." in text

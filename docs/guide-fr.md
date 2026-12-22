@@ -317,6 +317,7 @@ tableau dit lequel :
 | `\GlossTransSide` | avertit ; converti en exemple ordinaire, traduction en dessous. Choix délibéré |
 | `[phantomalign]`, `\GlossPhantomAlign` | volontairement non pris en charge, sans prise en charge prévue ; avertit ; les marques de jugement ont leur propre colonne au lieu d'une gouttière |
 | `\GlossTierFont`, `\SetLeipzig`, `\DeclareJudgment` | avertissent ; les styles du document de référence et les marques littérales sont utilisés |
+| `\jdg{…}` hors d'un exemple | la marque est imprimée là où elle est écrite ; linguexx la décale vers la gauche. Le texte lu à voix haute de `\jdg[…]{…}` est supprimé, là comme dans les exemples |
 | `\lpzglist`, `\lpzgadd` | non pris en charge : la liste des abréviations est supprimée, et l'exécution nomme la commande. Les étiquettes `\lpzg` elles-mêmes sont converties, dans le texte, les titres, les légendes et les notes comme dans les exemples, et un titre tapé au-dessus de la liste reste, sans rien dessous ; tapez la liste à la main dans le document converti |
 | `[langsci]`, l'interface `\ea … \z` | avertit ; `\ea` et `\z` sont supprimés, et le texte de l'exemple reste en texte ordinaire non numéroté |
 | `\SetAltSpoken`, `\SetAnnotSpoken`, `\SetJudgmentSpoken` | ignorés — ils décrivent ce qu'un lecteur d'écran dit d'un PDF, ce qui n'a pas d'équivalent ODT |
