@@ -73,8 +73,8 @@ jobs:
       # that this apt line still installs them.
       - name: Install LibreOffice and poppler
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends \
+          sudo bash .github/retry.sh apt-get update
+          sudo bash .github/retry.sh apt-get install -y --no-install-recommends \
             libreoffice-writer poppler-utils
 
       # Not from apt: the distribution's pandoc lags, and this converter
@@ -160,8 +160,8 @@ jobs:
       # The PDF layout checks read word positions with pdftotext -bbox.
       - name: Install poppler
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          sudo bash .github/retry.sh apt-get update
+          sudo bash .github/retry.sh apt-get install -y --no-install-recommends poppler-utils
       - name: Cache Document Builder
         id: docbuilder
         uses: actions/cache@v5
@@ -216,8 +216,8 @@ jobs:
 
       - name: Install LibreOffice, the UNO bridge and poppler
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends \
+          sudo bash .github/retry.sh apt-get update
+          sudo bash .github/retry.sh apt-get install -y --no-install-recommends \
             libreoffice-writer python3-uno poppler-utils
           python3 -c "import uno; print('uno from', uno.__file__)"
 
