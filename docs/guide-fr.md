@@ -421,14 +421,14 @@ serait trop étroite et le texte y reviendrait à la ligne.
 
 ### Méthode recommandée : l'extension
 
-Téléchargez `linguexx-0.2.0.oxt` sur la
+Téléchargez `linguexx-0.2.1.oxt` sur la
 [dernière version publiée](https://github.com/ghschaden/pandoc-linguexx/releases/latest)
 et ajoutez-la par *Outils ▸ Gestionnaire des extensions* ; ou bien,
 depuis une copie du dépôt :
 
 ```
 python3 tools/build_oxt.py
-unopkg add dist/linguexx-0.2.0.oxt
+unopkg add dist/linguexx-0.2.1.oxt
 ```
 
 Un menu **LinguExx** apparaît dans Writer : **Composer l'exemple**, les deux
@@ -445,7 +445,7 @@ Pour la désinstaller : `unopkg remove net.schaden.linguexx`.
 
 Fermez LibreOffice au préalable — `unopkg` refuse d'écrire dans un profil en
 cours d'utilisation. Pour remplacer une version déjà installée, ajoutez
-`-f` : `unopkg add -f dist/linguexx-0.2.0.oxt`.
+`-f` : `unopkg add -f dist/linguexx-0.2.1.oxt`.
 
 ### Méthode manuelle
 

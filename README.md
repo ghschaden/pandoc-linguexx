@@ -529,13 +529,13 @@ The two spacings *are* the `LxExampleSpace*` styles, so changing them
 restyles every example at once; the indents apply to examples built
 afterwards.
 
-Install it as a LibreOffice extension: download `linguexx-0.2.0.oxt`
+Install it as a LibreOffice extension: download `linguexx-0.2.1.oxt`
 from the
 [latest release](https://github.com/ghschaden/pandoc-linguexx/releases/latest)
 and add it in *Tools ▸ Extension Manager*, or build it from a checkout:
 
 ```
-python3 tools/build_oxt.py && unopkg add dist/linguexx-0.2.0.oxt
+python3 tools/build_oxt.py && unopkg add dist/linguexx-0.2.1.oxt
 ```
 
 or paste the source in by hand — it ships with the package, so

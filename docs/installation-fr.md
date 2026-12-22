@@ -9,19 +9,19 @@ exemples de linguistique (langue étudiée, gloses, traduction libre), avec
 des numéros qui se mettent à jour tout seuls.
 
 Ce guide suppose que **LibreOffice est déjà installé** sur votre ordinateur
-et que vous avez reçu par courriel le fichier **`linguexx-0.2.0.oxt`**.
+et que vous avez reçu par courriel le fichier **`linguexx-0.2.1.oxt`**.
 Tout se fait avec la souris.
 
 # Étape 1 — Enregistrer le fichier
 
-1. Ouvrez le courriel qui contient `linguexx-0.2.0.oxt`.
+1. Ouvrez le courriel qui contient `linguexx-0.2.1.oxt`.
 2. Enregistrez la pièce jointe sur votre ordinateur, dans le dossier
    **Téléchargements** ou sur le **Bureau** (clic droit sur la pièce
    jointe, puis **Enregistrer sous…**).
 3. Notez où vous l'avez mis : vous en aurez besoin à l'étape 3.
 
 > **Attention.** Le fichier doit se terminer par **`.oxt`**. Si votre
-> messagerie l'a renommé en `linguexx-0.2.0.zip`, remplacez `.zip` par
+> messagerie l'a renommé en `linguexx-0.2.1.zip`, remplacez `.zip` par
 > `.oxt` (clic droit sur le fichier, puis **Renommer**).
 
 # Étape 2 — Fermer LibreOffice
@@ -35,7 +35,7 @@ si c'est le cas : clic droit, puis **Quitter**.
 ## Méthode A : le double-clic (la plus simple)
 
 1. Ouvrez le dossier où vous avez enregistré le fichier.
-2. **Double-cliquez** sur `linguexx-0.2.0.oxt`.
+2. **Double-cliquez** sur `linguexx-0.2.1.oxt`.
 3. LibreOffice s'ouvre sur une fenêtre **Gestionnaire des extensions**.
    Si on vous demande pour qui installer l'extension, choisissez
    **Pour moi seulement** : c'est le plus simple et cela ne demande aucun
@@ -54,7 +54,7 @@ LibreOffice.
    (raccourci : **Ctrl+Alt+E**).
 3. Cliquez sur le bouton **Ajouter**.
 4. Dans la fenêtre qui s'ouvre, allez dans le dossier où se trouve le
-   fichier, cliquez sur `linguexx-0.2.0.oxt`, puis sur **Ouvrir**.
+   fichier, cliquez sur `linguexx-0.2.1.oxt`, puis sur **Ouvrir**.
 5. Choisissez **Pour moi seulement**, acceptez la licence si elle
    s'affiche, puis cliquez sur **Fermer**.
 
