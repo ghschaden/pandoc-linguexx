@@ -940,7 +940,8 @@ def _handle_example(src, live, start, name, end, env_stack, group_stack,
 
     for nested in set(re.findall(r"\\begin\s*\{([^}]*)\}", body_src)) & SKIP_ENVS:
         warn(f"nested {nested} inside the example is not aligned: the .odt "
-             f"hands it to pandoc, the .docx prints its LaTeX source; {AVOID}")
+             f"sets its items or cells one to a line, the .docx prints its "
+             f"LaTeX source; {AVOID}")
 
     examples.append(
         Example(

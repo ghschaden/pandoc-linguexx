@@ -702,15 +702,26 @@ def _text_styles(doc: str) -> dict[str, str]:
     return out
 
 
+_PARAGRAPH_TAG = re.compile(r"<(/?)text:[ph]\b[^>]*?(/?)>")
+
+
 def _unwrap_paragraph(xml: str) -> str:
-    """Strip the outer <text:p …>…</text:p> pandoc wraps a fragment in."""
-    xml = xml.strip()
-    parts = []
-    while xml.startswith("<text:p"):
-        open_end = xml.find(">")
-        close = xml.rfind("</text:p>")
-        if open_end < 0 or close < 0:
-            break
-        parts.append(xml[open_end + 1 : close])
-        xml = xml[close + len("</text:p>") :].strip()
-    return "<text:line-break/>".join(parts) if parts else xml
+    """The contents of the paragraphs pandoc wraps a fragment in, a line
+    break between two.  What holds paragraphs -- a list, a table -- goes:
+    a cell's paragraph can hold neither.  A footnote's own stay in it."""
+    parts: list[str] = []
+    depth = start = 0
+    for m in _PARAGRAPH_TAG.finditer(xml):
+        closing, empty = m.groups()
+        if empty:
+            if depth == 0:
+                parts.append("")
+        elif closing:
+            depth -= 1
+            if depth == 0:
+                parts.append(xml[start:m.start()])
+        else:
+            if depth == 0:
+                start = m.end()
+            depth += 1
+    return "<text:line-break/>".join(parts)

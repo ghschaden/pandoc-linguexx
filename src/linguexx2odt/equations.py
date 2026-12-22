@@ -42,6 +42,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from .latexutil import live_mask, strip_comments
+
 ONCE = frozenset({"equation", "multline"})
 PER_ROW = frozenset({"align", "gather", "alignat", "flalign", "eqnarray"})
 
@@ -117,8 +119,6 @@ _DISPLAY = re.compile(
 def display_math(src: str) -> list[str]:
     """The display equations of *src* as written, in order: what pandoc
     makes a DisplayMath of.  Comments and verbatim are skipped."""
-    from .latexutil import live_mask
-
     live = live_mask(src)
     out: list[str] = []
     i = 0
@@ -227,7 +227,7 @@ def heading_levels(src: str) -> list[str]:
     r"""The sectioning commands, outermost first: pandoc makes \chapter
     level 1 where a document has one, \section otherwise."""
     levels = ["section", "subsection", "subsubsection"]
-    if re.search(r"\\chapter\b", src):
+    if re.search(r"\\chapter\b", strip_comments(src)):
         levels = ["chapter"] + levels
     return levels
 
@@ -236,7 +236,7 @@ def within(src: str, counter: str = "equation") -> int | None:
     r"""The heading level \numberwithin{equation}{x} (or \counterwithin)
     numbers equations within -- or *counter*, ExNo for the examples."""
     m = re.search(r"\\(?:numberwithin|counterwithin)\s*\{%s\}\s*\{(\w+)\}"
-                  % re.escape(counter), src)
+                  % re.escape(counter), strip_comments(src))
     if m is None:
         return None
     levels = heading_levels(src)

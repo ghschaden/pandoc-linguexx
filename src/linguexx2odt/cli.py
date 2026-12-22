@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -58,6 +59,28 @@ def _pandoc(args: list[str], **kw) -> subprocess.CompletedProcess:
         sys.exit("linguexx2odt: pandoc is not on PATH (see README for the minimum version)")
     except subprocess.CalledProcessError as exc:
         sys.exit(f"linguexx2odt: pandoc failed\n{exc.stderr.strip()}")
+
+
+def _pass_on_warnings(proc: subprocess.CompletedProcess, warn) -> None:
+    """What pandoc warned about while succeeding -- an image it did not find,
+    a citation the .bib lacks -- is missing from the output all the same.
+    A warning's further lines are indented."""
+    for m in re.finditer(r"^\[WARNING\] (.*(?:\n[ \t]+.*)*)", proc.stderr, re.M):
+        warn("pandoc: " + " ".join(m.group(1).split()))
+
+
+def _check_xml(document: Path) -> None:
+    """Refuse a document no word processor would open."""
+    with zipfile.ZipFile(document) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("converted document has a corrupt archive member")
+        for name in archive.namelist():
+            if name.endswith((".xml", ".rels")):
+                try:
+                    ET.fromstring(archive.read(name))
+                except ET.ParseError as exc:
+                    raise ValueError(
+                        f"converted document has malformed XML in {name}: {exc}") from exc
 
 
 def _check_pandoc_version() -> str:
@@ -306,13 +329,13 @@ def main(argv: list[str] | None = None) -> int:
         # out as an empty gap between two commas.  Checked before changing:
         # Emph, Strong, Note, Cite, Math and Header parse identically with
         # and without it, so this costs the prose nothing.
-        ast = json.loads(
-            _pandoc(
-                ["-f", "latex+raw_tex", "-t", "json",
-                 "--resource-path", str(workdir), str(residue)],
-                cwd=workdir,
-            ).stdout
+        read = _pandoc(
+            ["-f", "latex+raw_tex", "-t", "json",
+             "--resource-path", str(workdir), str(residue)],
+            cwd=workdir,
         )
+        _pass_on_warnings(read, warnings.append)
+        ast = json.loads(read.stdout)
         # Citations: pandoc's LaTeX reader already understands natbib and
         # biblatex -- \citet, \citep, \citealt, \citeauthor, the optional
         # prefix and suffix, several keys at once -- and gives back a Cite
@@ -353,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
                 pandoc_args += ["--csl", str(args.csl)]
         if args.reference_doc:
             pandoc_args += ["--reference-doc", str(args.reference_doc)]
-        _pandoc(pandoc_args, cwd=workdir)
+        _pass_on_warnings(_pandoc(pandoc_args, cwd=workdir), warnings.append)
 
         if args.to == "docx":
             # Only the named styles to add, so that a Word user can restyle
@@ -404,9 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         # A page is known only once the file is laid out (pages.py).
         pages.fill(out_path, warnings.append)
 
-        with zipfile.ZipFile(out_path) as archive:
-            if archive.testzip() is not None:
-                raise ValueError("converted document has a corrupt archive member")
+        _check_xml(out_path)
 
         if args.keep_intermediates:
             keep = args.keep_intermediates
