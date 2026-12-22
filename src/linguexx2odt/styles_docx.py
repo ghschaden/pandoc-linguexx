@@ -77,7 +77,6 @@ LEIPZIG_CHAR = "LxLeipzig"
 #: more likely to have, so it leads and the other follows as the fallback
 #: every non-Windows reader will actually find.
 ESTIMATED_FONT = "Times New Roman"
-FALLBACK_FONT = "Liberation Serif"
 
 
 def _para(name: str, parent: str | None, props: str = "",

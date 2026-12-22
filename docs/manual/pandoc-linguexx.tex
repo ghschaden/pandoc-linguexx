@@ -257,10 +257,13 @@ linguexx2odt [options] input.tex
   the target's extension.\\
 --to odt|docx & The target format. Default: \texttt{odt}.\\
 --reference-doc \meta{file} & A pandoc reference document supplying the base
-  styles. It also fixes the face (\opt{--font} is then ignored). Its heading
+  styles and the page: give the width of its text block with
+  \opt{--text-width}. It also fixes the face (\opt{--font} is then ignored). Its heading
   numbering is replaced by the converter's (section~\ref{sec:sections}).\\
 --page a4|a4-wide|letter|keep & The page geometry written into the
-  \file{.odt}. Default: \texttt{a4}; \texttt{keep} leaves pandoc's US Letter.\\[4pt]
+  \file{.odt}. Default: \texttt{a4}, or \texttt{keep} with
+  \opt{--reference-doc}; \texttt{keep} leaves the reference document's own,
+  which without one is pandoc's US Letter.\\[4pt]
 \multicolumn{2}{@{}l}{\emph{Layout of the examples}}\\[2pt]
 --text-width \meta{cm} & The width of the text block the columns are
   computed for. Default: 17 (A4 with 2\,cm margins).\\

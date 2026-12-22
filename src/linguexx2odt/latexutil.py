@@ -396,7 +396,15 @@ class Brackets:
         return f"{self.sub_l}{inner}{self.sub_r}"
 
 
-_ROMAN_NUMERALS = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"]
+def roman(n: int) -> str:
+    out = ""
+    for value, digits in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"),
+                          (100, "c"), (90, "xc"), (50, "l"), (40, "xl"),
+                          (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while n >= value:
+            out += digits
+            n -= value
+    return out
 
 
 def count_as(style: str, n: int) -> str:
@@ -404,8 +412,7 @@ def count_as(style: str, n: int) -> str:
     if style == "arabic":
         return str(n)
     if style in ("roman", "Roman"):
-        r = _ROMAN_NUMERALS[n - 1] if 1 <= n <= len(_ROMAN_NUMERALS) else f"({n})"
-        return r.upper() if style == "Roman" else r
+        return roman(n).upper() if style == "Roman" else roman(n)
     a = chr(ord("a") + (n - 1) % 26)
     return a.upper() if style == "Alph" else a
 

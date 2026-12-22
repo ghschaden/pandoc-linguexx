@@ -251,7 +251,8 @@ def _marker(level: int, ordinal: int, brackets: Brackets | None = None) -> str:
 # locating an example's extent
 # --------------------------------------------------------------------------
 
-def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
+def _find_end(src: str, live: list[bool], i: int,
+              until_a: bool = False) -> tuple[int, str, int]:
     """Walk forward from *i* to the end of an example body.
 
     Mirrors linguexx.sty: collection stops, at brace depth 0, at the first
@@ -259,6 +260,9 @@ def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
     or ``}``, or the next ``\\ex.``.  ``\\a.`` deepens and ``\\z.`` pops the
     sub-example level, so ``\\z.`` only ends the example from the letter
     level or from no level at all.
+
+    With *until_a*, an ``\\a.`` or ``\\ag.`` met on the way stops it too, as
+    kind "a" (_reopens).
 
     Returns (end of body, terminator kind, index to resume scanning at).
     """
@@ -276,6 +280,8 @@ def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
                 continue
             name, end = hit
             dotted = src[end : end + 1] == "."
+            if until_a and dotted and name in ("a", "ag"):
+                return i, "a", i
             if name == "begin":
                 env += 1
             elif name == "end":
@@ -321,9 +327,12 @@ def _find_end(src: str, live: list[bool], i: int) -> tuple[int, str, int]:
 def _reopens(src: str, live: list[bool], i: int) -> bool:
     r"""linguexx 1.5.1: a ``\z.`` closing the letters closes only them when
     the rest of the example holds an ``\a.`` or ``\ag.`` -- a dialogue,
-    question and answers lettered from a in one example."""
-    stop, _, _ = _find_end(src, live, i)
-    return any(live[i + m.start()] for m in re.finditer(r"\\ag?\.", src[i:stop]))
+    question and answers lettered from a in one example.
+
+    The scan stops at the first of either, so it never gets to a ``\z.``
+    that would ask again: reading on to the end took twice as long for each
+    turn of the dialogue."""
+    return _find_end(src, live, i, until_a=True)[1] == "a"
 
 
 # --------------------------------------------------------------------------

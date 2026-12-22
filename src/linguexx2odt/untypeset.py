@@ -503,13 +503,6 @@ def _note_latex(key: str, ctx: Context, example_bookmarks: set[str]) -> str:
 _MARKER_CORE = re.compile(r"[a-z]+")
 
 
-def _alph(n: int) -> str:
-    return chr(ord("a") + (n - 1) % 26)
-
-
-_ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"]
-
-
 def marker_core(marker: str) -> str:
     m = _MARKER_CORE.search(marker.lower())
     return m.group(0) if m else ""

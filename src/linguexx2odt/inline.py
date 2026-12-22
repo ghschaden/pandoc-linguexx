@@ -33,7 +33,8 @@ from __future__ import annotations
 import re
 import subprocess
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 
 from . import macros as _macros
 from .latexutil import (INLINE_VERBATIM, Brackets, find_group, rewrite_inline_verbatim,
@@ -177,8 +178,10 @@ def _unesc(text: str) -> str:
 
 class InlineRenderer:
     def __init__(self, warn: Callable[[str], None] | None = None) -> None:
-        self.warn = warn or (lambda _m: None)
+        self._warn = warn or (lambda _m: None)
         self._cache: dict[str, str] = {}
+        self._fetched: dict[str, str] = {}
+        """What pandoc wrote for a fragment, run ahead of time (prefetch)."""
         self.fallback_styles: list[str] = []
         """Automatic <style:style> definitions harvested from pandoc
         fallbacks; postprocess.py injects these into content.xml."""
@@ -193,15 +196,45 @@ class InlineRenderer:
         self.macros: dict[str, _macros.Macro] = {}
         """The document's own macros, expanded before anything is rendered."""
         self.notes: list[str] = []
-        self._measuring = False
         """The content of each footnote in an example, LaTeX, by number."""
+        self._measuring = False
+        """Rendering to measure a cell, which is rendered again to be drawn:
+        no footnote is counted and no warning given."""
         self.note_labels: dict[str, int] = {}
         r"""label -> the footnote in an example it was set in (\label)."""
         self.ref_markup: Callable[..., str] | None = None
         """(index, letter, bare=) -> the target's reference markup, for
         render().  None leaves the number as text."""
 
+    def warn(self, message: str) -> None:
+        if not self._measuring:
+            self._warn(message)
+
     # -- public ----------------------------------------------------------
+    def prefetch(self, fragments: Iterable[str]) -> None:
+        """Run pandoc now, a few at a time, on the fragments render() will
+        hand it one by one: a run takes some 150 ms, and a paper with a
+        formula in every example waits for each."""
+        todo: dict[str, None] = {}
+        self._measuring = True
+        try:
+            for latex in fragments:
+                latex = _macros.expand(latex, self.macros, self.warn)
+                try:
+                    self._render(latex)
+                except Unsupported:
+                    todo[_without_references(verbatim_for_pandoc(latex))[0].strip()] = None
+        finally:
+            self._measuring = False
+
+        def fetch(key: str) -> tuple[str, str | None]:
+            try:
+                return key, _run_pandoc(key)
+            except (subprocess.SubprocessError, OSError):
+                return key, None            # _pandoc() tries again, and says so
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self._fetched.update((k, doc) for k, doc in pool.map(fetch, todo) if doc)
+
     def render(self, latex: str) -> str:
         """Return OpenDocument inline XML for a LaTeX fragment."""
         if not latex.strip():
@@ -502,7 +535,7 @@ class InlineRenderer:
             text = find_group(s, named[1]) if named is not None else None
             if named is None or text is None:
                 raise Unsupported(f"\\{name} without {{name}}{{text}}")
-            if not self._moves_said:
+            if not self._moves_said and not self._measuring:
                 self._moves_said = True
                 self.warn("movement arrows (\\mvto, \\mvfrom) are not drawn; "
                           "the words they mark are kept")
@@ -560,12 +593,8 @@ class InlineRenderer:
         unknown command lost every \ref in it.  Each goes over as a token
         and comes back as the reference it stood for.
         """
-        refs = [m.group(0) for m in REF_SOURCE.finditer(latex)]
-        if not refs:
-            return self._pandoc(latex)
-        counter = iter(range(len(refs)))
-        xml = self._pandoc(REF_SOURCE.sub(
-            lambda _m: REF_TOKEN.format(n=next(counter)), latex))
+        masked, refs = _without_references(latex)
+        xml = self._pandoc(masked)
         for n, ref in enumerate(refs):
             token = REF_TOKEN.format(n=n)
             if token not in xml:
@@ -654,10 +683,7 @@ class InlineRenderer:
         if key in self._cache:
             return self._cache[key]
         try:
-            doc = subprocess.run(
-                ["pandoc", "-f", "latex", "-t", "opendocument", "-s"],
-                input=key, capture_output=True, text=True, check=True, timeout=30,
-            ).stdout
+            doc = self._fetched.get(key) or _run_pandoc(key)
         except (subprocess.SubprocessError, OSError) as exc:
             self.warn(f"pandoc fallback failed ({exc}); emitting literal text")
             self._cache[key] = esc(key)
@@ -679,6 +705,23 @@ class InlineRenderer:
             body = re.sub(r"<draw:[^>]*>.*?</draw:[^>]*>|<draw:[^>]*/>", "", body, flags=re.S)
         self._cache[key] = body
         return body
+
+
+def _run_pandoc(latex: str) -> str:
+    return subprocess.run(
+        ["pandoc", "-f", "latex", "-t", "opendocument", "-s"],
+        input=latex, capture_output=True, text=True, check=True, timeout=30,
+    ).stdout
+
+
+def _without_references(latex: str) -> tuple[str, list[str]]:
+    """*latex* with a REF_TOKEN for each reference, and the references."""
+    refs: list[str] = []
+
+    def token(m: re.Match[str]) -> str:
+        refs.append(m.group(0))
+        return REF_TOKEN.format(n=len(refs) - 1)
+    return REF_SOURCE.sub(token, latex), refs
 
 
 def _body_of(doc: str) -> str:

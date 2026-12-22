@@ -153,3 +153,21 @@ def test_the_way_back_reads_the_chapter_as_no_bracket(tmp_path: Path) -> None:
     reverse.convert(out, back, warnings.append)
     assert "ExLBr" not in back.read_text()
     assert any("counterwithin" in w for w in warnings)
+
+
+def test_a_long_dialogue_is_scanned_once_per_turn(monkeypatch):
+    r"""Each \z. read on to the end of the example, and asked again at every
+    \z. on the way: the time doubled with each turn, 6 s for twenty."""
+    from linguexx2odt import extract
+
+    calls = []
+    scan = extract._find_end
+
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return scan(*args, **kwargs)
+    monkeypatch.setattr(extract, "_find_end", counted)
+    turns = 10
+    [ex] = extract.parse("\\ex. " + "\\a. Q\n\\b. A\n\\z.\n" * turns).examples
+    assert len(ex.items) == 2 * turns
+    assert len(calls) <= turns + 1

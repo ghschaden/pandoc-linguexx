@@ -34,14 +34,14 @@ from pathlib import Path
 from . import headings, pages, postprocess, postprocess_docx, styles_docx
 from .emit_base import emitter_for
 from .extract import parse
-from .includes import expand_includes
+from .includes import expand_includes, read_source
 from .inject import inject, report_dropped_latex
 from .latexutil import live_mask, scan_bibliography
 from .equations import display_math
 from .equations import within as equations_within
 from .names import detect as detect_names
 from .styles import Layout, named_styles
-from .output import atomic_output, same_file
+from .output import atomic_output, pass_on_warnings, same_file
 
 MIN_PANDOC = (3, 6, 1)
 
@@ -59,14 +59,6 @@ def _pandoc(args: list[str], **kw) -> subprocess.CompletedProcess:
         sys.exit("linguexx2odt: pandoc is not on PATH (see README for the minimum version)")
     except subprocess.CalledProcessError as exc:
         sys.exit(f"linguexx2odt: pandoc failed\n{exc.stderr.strip()}")
-
-
-def _pass_on_warnings(proc: subprocess.CompletedProcess, warn) -> None:
-    """What pandoc warned about while succeeding -- an image it did not find,
-    a citation the .bib lacks -- is missing from the output all the same.
-    A warning's further lines are indented."""
-    for m in re.finditer(r"^\[WARNING\] (.*(?:\n[ \t]+.*)*)", proc.stderr, re.M):
-        warn("pandoc: " + " ".join(m.group(1).split()))
 
 
 def _check_xml(document: Path) -> None:
@@ -231,9 +223,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--font-pt", type=float, default=12.0, metavar="PT",
                    help="body font size assumed when estimating column widths "
                         "(default: 12)")
-    p.add_argument("--page", choices=("a4", "a4-wide", "letter", "keep"), default="a4",
-                   help="page geometry to write into the ODT (default: a4; "
-                        "'keep' leaves pandoc's US Letter default alone)")
+    p.add_argument("--page", choices=("a4", "a4-wide", "letter", "keep"),
+                   help="page geometry to write into the ODT (default: a4, or "
+                        "'keep' with --reference-doc; 'keep' leaves the "
+                        "reference document's own, which without one is "
+                        "pandoc's US Letter)")
     p.add_argument("--bibliography", type=Path, action="append", metavar="BIB",
                    help="a .bib file for resolving citations; repeatable. "
                         "By default the ones the document names with "
@@ -247,7 +241,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "their keys, since a Cite pandoc cannot resolve "
                         "otherwise reaches the page as nothing at all")
     p.add_argument("--reference-doc", type=Path,
-                   help="pandoc reference.odt supplying the base styles")
+                   help="pandoc reference.odt supplying the base styles and the "
+                        "page; give its text block's width with --text-width")
     p.add_argument("--keep-intermediates", type=Path, metavar="DIR",
                    help="write residue.tex, ast.json and the unpatched odt here")
     p.add_argument("-q", "--quiet", action="store_true",
@@ -292,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.exit(f"linguexx2odt: --{name.replace('_', '-')} must be positive")
 
     source_warnings: list[str] = []
-    expanded = expand_includes(src_path.read_text(encoding="utf-8"), workdir,
+    expanded = expand_includes(read_source(src_path), workdir,
                                source_warnings.append, main=src_path)
     source = expanded.text
     parsed = parse(source)
@@ -334,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
              "--resource-path", str(workdir), str(residue)],
             cwd=workdir,
         )
-        _pass_on_warnings(read, warnings.append)
+        pass_on_warnings(read, warnings.append)
         ast = json.loads(read.stdout)
         # Citations: pandoc's LaTeX reader already understands natbib and
         # biblatex -- \citet, \citep, \citealt, \citeauthor, the optional
@@ -376,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
                 pandoc_args += ["--csl", str(args.csl)]
         if args.reference_doc:
             pandoc_args += ["--reference-doc", str(args.reference_doc)]
-        _pass_on_warnings(_pandoc(pandoc_args, cwd=workdir), warnings.append)
+        pass_on_warnings(_pandoc(pandoc_args, cwd=workdir), warnings.append)
 
         if args.to == "docx":
             # Only the named styles to add, so that a Word user can restyle
@@ -411,7 +406,8 @@ def main(argv: list[str] | None = None) -> int:
 
             styles = postprocess.read(raw_odt, "styles.xml")
             styles = postprocess.inject_named_styles(styles, named_styles(layout))
-            styles = postprocess.set_page_geometry(styles, args.page)
+            styles = postprocess.set_page_geometry(
+                styles, args.page or ("keep" if args.reference_doc else "a4"))
             styles = headings.number_outline(styles)
             if not args.reference_doc:
                 # Same rule as the .docx target: the document must be

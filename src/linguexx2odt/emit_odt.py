@@ -170,6 +170,16 @@ class Emitter(BaseEmitter):
                 f'{cached}</text:note-ref>')
 
     # -- entry point ------------------------------------------------------
+    def prepare(self, examples) -> None:
+        examples = list(examples)
+        super().prepare(examples)
+        self.inline.prefetch(
+            latex for ex in examples
+            for latex in (ex.head, ex.custom_label, *(
+                part for b in ex.bodies
+                for part in (b.judgment, b.text, b.translation, b.source, b.annot,
+                             *(c for t in b.tiers for c in t.cells)))))
+
     def example(self, ex: Example) -> str:
         def warn(msg: str) -> None:
             self.warnings.append(f"line {ex.line}: {msg}")

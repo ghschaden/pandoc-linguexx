@@ -43,6 +43,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -77,6 +78,17 @@ class Expanded:
         name, line = self.origins[int(m.group(1)) - 1]
         where = f"line {line}" if name is None else f"{name}, line {line}"
         return f"{where}: {warning[m.end():]}"
+
+
+def read_source(path: Path) -> str:
+    """A .tex file's text; a file that is not UTF-8 ends the run by name."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        line = exc.object.count(b"\n", 0, exc.start) + 1
+        sys.exit(f"linguexx2odt: {path}, line {line}: not UTF-8. Save the file "
+                 f"as UTF-8 (iconv -f latin1 -t utf-8, if it is Latin-1) and "
+                 f"run again")
 
 
 def expand_includes(src: str, workdir: Path, warn: Callable[[str], None],
@@ -252,7 +264,7 @@ def _expand(src: str, label: str | None, finder: _Finder, warn,
         if name == "include":
             insert("\n\n", stop)
         start = len(out)
-        _expand(found.read_text(encoding="utf-8"),
+        _expand(read_source(found),
                 _label(found, finder.workdir), finder, warn, (*stack, found),
                 only, skipped, out)
         # A file ends a line: without this, a comment on its last line

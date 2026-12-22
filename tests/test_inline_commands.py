@@ -130,3 +130,46 @@ def test_a_size_switch_does_not_destroy_the_tree_inside_it(
     bracket = "[VoiceP [DP [petitio] ] [Voice' [vP hab- ] ] ]"
     assert bracket in texts[1], f"control tree is wrong: {texts[1]!r}"
     assert bracket in texts[0], f"\\small ate the tree: {texts[0]!r}"
+
+
+def test_a_warning_is_given_once_not_once_per_rendering():
+    """A cell is rendered to be measured and again to be drawn."""
+    from linguexx2odt.emit_base import emitter_for
+    from linguexx2odt.extract import parse
+
+    parsed = parse("\\ex. \\gll see \\ref{zz} x\\\\\n a b c\\\\\n\n")
+    for target in ("odt", "docx"):
+        emitter = emitter_for(target)
+        emitter.prepare(parsed.examples)
+        emitter.example(parsed.examples[0])
+        assert len([w for w in emitter.warnings if "'zz'" in w]) == 1, target
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_what_pandoc_renders_is_fetched_ahead_and_comes_out_the_same(monkeypatch):
+    from linguexx2odt import inline
+    from linguexx2odt.emit_base import emitter_for
+    from linguexx2odt.extract import parse
+
+    parsed = parse("\\ex.\\label{a} One $x_1$ here.\n\n"
+                   "\\ex. \\gll $y$ \\textcolor{red}{b}~\\ref{a}\\\\\n c d\\\\\n\n")
+    late = emitter_for("odt", labels=parsed.labels)
+    monkeypatch.setattr(late.inline, "prefetch", lambda _fragments: None)
+    late.prepare(parsed.examples)
+    want = [late.example(ex) for ex in parsed.examples]
+
+    early = emitter_for("odt", labels=parsed.labels)
+    early.prepare(parsed.examples)
+
+    def too_late(latex):
+        raise AssertionError(f"not fetched ahead: {latex}")
+    monkeypatch.setattr(inline, "_run_pandoc", too_late)
+    assert [early.example(ex) for ex in parsed.examples] == want
+    assert early.warnings == late.warnings
+
+
+def test_roman_numerals_go_past_twelve():
+    from linguexx2odt.latexutil import count_as
+
+    assert [count_as("roman", n) for n in (4, 12, 13, 19)] == ["iv", "xii", "xiii", "xix"]
+    assert count_as("Roman", 14) == "XIV"

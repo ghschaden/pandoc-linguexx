@@ -180,7 +180,8 @@ linguexx2odt input.tex [-o out.odt] [--to odt|docx]
              [--no-split]          do not break overlong examples into bands
              [--page a4|a4-wide|letter|keep]
                                    page geometry written into the ODT
-                                   (default a4; pandoc's own default is Letter)
+                                   (default a4, or keep with --reference-doc;
+                                   pandoc's own default is Letter)
              [--bibliography BIB]  a .bib for the citations; repeatable.
                                    Default: the ones the document names
              [--csl STYLE]         CSL style for citations and the
@@ -433,7 +434,8 @@ returns *something*, and measuring its guess would size the columns for a
 font nobody chose.
 
 `--reference-doc` wins over `--font`. Supplying a reference document is
-choosing its styles. Column widths are still calculated for `--font`,
+choosing its styles and its page: give the width of its text block with
+`--text-width`, or a page of your own with `--page`. Column widths are still calculated for `--font`,
 so match that option to the reference document’s font to avoid drift.
 
 ## Things you will want to fix by hand

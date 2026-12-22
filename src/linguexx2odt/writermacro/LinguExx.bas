@@ -2612,15 +2612,6 @@ Sub LxApplyFmt(oCur As Object, nFmt As Integer)
 End Sub
 
 
-Sub LxMergeRow(oTable As Object, nRow As Integer, nCols As Integer)
-    Dim oCur As Object
-    If nCols < 2 Then Exit Sub
-    oCur = oTable.createCursorByCellName(LxCell(0, nRow))
-    oCur.goRight(nCols - 1, True)
-    oCur.mergeRange()
-End Sub
-
-
 ' Column widths, as relative positions of the n-1 separators between them.
 '
 ' The separator array has to be *built*, never read back and modified:

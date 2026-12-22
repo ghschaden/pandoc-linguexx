@@ -38,7 +38,7 @@ local run round-trips every fourth corpus document; CI (`CI=true`) runs
 them all, and so does `LINGUEXX_FULL_CORPUS=1` locally.
 
 ## Environment
-- Python ≥ 3.10, standard library only. `pandoc ≥ 3.0` (the JSON AST is a
+- Python ≥ 3.10, standard library only. `pandoc ≥ 3.6.1` (the JSON AST is a
   versioned interface), LibreOffice for the rendering half, poppler for
   reading the result back.
 - Node ≥ 22 for `make js-test` and nothing else: the add-in core is plain

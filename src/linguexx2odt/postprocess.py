@@ -160,7 +160,8 @@ def set_page_geometry(styles_xml: str, page: str) -> str:
             if f"{attr}=" in props:
                 props = re.sub(rf'{attr}="[^"]*"', f'{attr}="{value}"', props)
             else:
-                props = props[:-1].rstrip() + f' {attr}="{value}">'
+                end = "/>" if props.endswith("/>") else ">"
+                props = props[:-len(end)].rstrip() + f' {attr}="{value}"{end}'
         return props
 
     return re.sub(r"<style:page-layout-properties\b[^>]*>", fix, styles_xml)

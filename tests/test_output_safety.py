@@ -18,6 +18,7 @@
 
 """Conversion must never truncate its source or publish incomplete output."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -121,3 +122,67 @@ def test_reverse_write_failure_preserves_output(tmp_path, monkeypatch):
         reverse.main_docx([str(docx), "-o", str(output)])
     assert output.read_text() == "previous source"
     assert not list(tmp_path.glob(".result.tex.*"))
+
+
+DOCUMENT = r"\documentclass{article}\begin{document}Hello.\end{document}"
+
+
+def test_reverse_makes_the_output_directory(tmp_path):
+    """Pandoc is run there, and a missing one was reported as pandoc's."""
+    source = tmp_path / "source.tex"
+    source.write_text(DOCUMENT)
+    docx = tmp_path / "source.docx"
+    cli.main([str(source), "--to", "docx", "-o", str(docx)])
+    output = tmp_path / "new" / "result.tex"
+    assert reverse.main_docx([str(docx), "-o", str(output)]) == 0
+    assert "Hello." in output.read_text()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions")
+def test_a_new_document_has_the_permissions_of_any_new_file(tmp_path):
+    plain = tmp_path / "plain"
+    plain.touch()
+    output = tmp_path / "document.odt"
+    with atomic_output(output) as staged:
+        staged.write_bytes(b"complete")
+    assert output.stat().st_mode == plain.stat().st_mode
+    output.chmod(0o640)
+    with atomic_output(output) as staged:
+        staged.write_bytes(b"again")
+    assert output.stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.parametrize("included", [False, True])
+def test_a_source_that_is_not_utf8_is_named(tmp_path, included):
+    source = tmp_path / "source.tex"
+    latin = source
+    if included:
+        latin = tmp_path / "chapter.tex"
+        source.write_text(DOCUMENT.replace("Hello.", r"\input{chapter}"))
+    latin.write_bytes("One.\ncafé\n".encode("latin-1"))
+    with pytest.raises(SystemExit, match=rf"{latin.name}, line 2: not UTF-8"):
+        cli.main([str(source), "-o", str(tmp_path / "a.odt")])
+
+
+def test_a_reference_document_keeps_its_page(tmp_path):
+    source, reference = tmp_path / "source.tex", tmp_path / "reference.odt"
+    source.write_text(DOCUMENT)
+    plain = tmp_path / "plain.odt"
+    cli.main([str(source), "-o", str(plain)])
+    styles = cli.postprocess.read(plain, "styles.xml")
+    assert 'fo:margin-left="2cm"' in styles
+    cli.postprocess.rewrite(plain, reference, {"styles.xml": styles.replace(
+        'fo:margin-left="2cm"', 'fo:margin-left="5cm"')})
+
+    def margin(*options):
+        out = tmp_path / "out.odt"
+        cli.main([str(source), "-o", str(out), "--reference-doc", str(reference), *options])
+        return 'fo:margin-left="5cm"' in cli.postprocess.read(out, "styles.xml")
+    assert margin()
+    assert not margin("--page", "a4")
+
+
+def test_a_page_layout_that_closes_itself_stays_well_formed():
+    tag = '<style:page-layout-properties fo:page-width="1cm"/>'
+    fixed = cli.postprocess.set_page_geometry(tag, "a4")
+    assert fixed.endswith('fo:margin-bottom="2cm"/>') and fixed.count("/") == 1

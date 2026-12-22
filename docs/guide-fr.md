@@ -141,8 +141,8 @@ linguexx2odt fichier.tex [-o sortie.odt]
 | `--space-above CM` | espace au-dessus uniquement, prioritaire sur l'option précédente |
 | `--space-below CM` | espace au-dessous uniquement |
 | `--no-split` | ne pas découper un exemple trop large en bandes superposées ; le comprimer à la place |
-| `--page a4\|a4-wide\|letter\|keep` | géométrie de page écrite dans le `.odt` (défaut : `a4`) |
-| `--reference-doc REF.odt` | document de référence pandoc fournissant les styles de base |
+| `--page a4\|a4-wide\|letter\|keep` | géométrie de page écrite dans le `.odt` (défaut : `a4`, ou `keep` avec `--reference-doc`) |
+| `--reference-doc REF.odt` | document de référence pandoc fournissant les styles de base et la page ; donner la largeur de son bloc de texte avec `--text-width` |
 | `--keep-intermediates DOSSIER` | conserve les fichiers intermédiaires, utile pour diagnostiquer |
 | `-q`, `--quiet` | supprime les avertissements |
 | `-v`, `--verbose` | résume ce qui a été converti |

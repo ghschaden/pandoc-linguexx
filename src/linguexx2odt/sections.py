@@ -35,6 +35,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from .latexutil import roman
+
 #: LaTeX's article numbers \section, \subsection and \subsubsection
 #: (secnumdepth 3); pandoc makes them header levels 1-3.
 NUMBERED_LEVELS = 3
@@ -273,17 +275,6 @@ ENUM_LEVELS = [("Decimal", "Period"), ("LowerAlpha", "TwoParens"),
                ("LowerRoman", "Period"), ("UpperAlpha", "Period")]
 
 
-def _roman(n: int) -> str:
-    out = ""
-    for value, digits in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"),
-                          (100, "c"), (90, "xc"), (50, "l"), (40, "xl"),
-                          (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
-        while n >= value:
-            out += digits
-            n -= value
-    return out
-
-
 def _alpha(n: int) -> str:
     return chr(ord("a") + (n - 1) % 26) if n > 0 else str(n)
 
@@ -300,7 +291,7 @@ def item_label(style: str, delim: str, n: int) -> str:
     """What a field on item *n* of a list so numbered shows: its label, a
     final full stop dropped (measured, in both formats)."""
     number = {"LowerAlpha": _alpha(n), "UpperAlpha": _alpha(n).upper(),
-              "LowerRoman": _roman(n), "UpperRoman": _roman(n).upper()
+              "LowerRoman": roman(n), "UpperRoman": roman(n).upper()
               }.get(style, str(n))
     if delim == "TwoParens":
         return f"({number})"

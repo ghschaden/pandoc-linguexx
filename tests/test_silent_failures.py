@@ -10,7 +10,7 @@ import zipfile
 
 import pytest
 
-from linguexx2odt import cli, equations
+from linguexx2odt import cli, equations, reverse
 from linguexx2odt.extract import parse
 from linguexx2odt.inline import InlineRenderer, _unwrap_paragraph
 
@@ -86,3 +86,20 @@ def test_a_commented_chapter_does_not_shift_the_heading_levels():
     result = parse("\\counterwithin{ExNo}{section}\n% \\chapter{Old}\n"
                    "\\begin{document}\n\\section{One}\n\n\\ex. A.\n\n\\end{document}")
     assert result.numbers == {0: "1.1"}
+
+
+@pandoc
+def test_what_pandoc_warns_about_on_the_way_back_is_passed_on(tmp_path, capsys, monkeypatch):
+    source, docx = tmp_path / "a.tex", tmp_path / "a.docx"
+    source.write_text(HEAD + "\\begin{document}\n\\ex. A.\n\n\\end{document}\n")
+    assert cli.main([str(source), "--to", "docx", "-o", str(docx)]) == 0
+    run = reverse._pandoc
+
+    def warning(*args, **kwargs):
+        proc = run(*args, **kwargs)
+        proc.stderr += "[WARNING] Something was\n  left out\n"
+        return proc
+    monkeypatch.setattr(reverse, "_pandoc", warning)
+    capsys.readouterr()
+    assert reverse.main_docx([str(docx), "-o", str(tmp_path / "b.tex")]) == 0
+    assert "docx2linguexx: warning: pandoc: Something was left out\n" in capsys.readouterr().err

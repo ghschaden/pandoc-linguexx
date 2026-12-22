@@ -48,7 +48,7 @@ from pathlib import Path
 
 from . import untypeset as U
 from .ir import Body, Example
-from .output import atomic_output, same_file
+from .output import atomic_output, pass_on_warnings, same_file
 from .latexutil import Brackets
 from .styles_docx import GAP_PARA
 
@@ -454,14 +454,17 @@ def _pandoc(args: list[str], **kw) -> subprocess.CompletedProcess:
 def convert(docx: Path, out: Path, warn) -> int:
     """*docx* -> *out*, a LaTeX document.  Returns the number of examples."""
     read = read_docx(docx)
+    out.parent.mkdir(parents=True, exist_ok=True)      # where pandoc is run
     with tempfile.TemporaryDirectory(prefix="docx2linguexx-") as tmpdir:
         tmp = Path(tmpdir) / "placeholders.docx"
         _rewrite(docx, tmp, read.members)
         media = out.with_name(out.stem + "-media")
-        latex = _pandoc(["-f", "docx", "-t", "latex", "-s",
-                         "--extract-media", str(media),
-                         "-V", "header-includes=" + _preamble(read.brackets, read.ctx.packages),
-                         str(tmp)], cwd=out.parent).stdout
+        written = _pandoc(["-f", "docx", "-t", "latex", "-s",
+                           "--extract-media", str(media),
+                           "-V", "header-includes=" + _preamble(read.brackets, read.ctx.packages),
+                           str(tmp)], cwd=out.parent)
+    pass_on_warnings(written, warn)
+    latex = written.stdout
     if media.is_dir() and not any(media.rglob("*")):
         media.rmdir()
 

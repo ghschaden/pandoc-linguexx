@@ -16,12 +16,23 @@
 # You should have received a copy of the GNU General Public License along
 # with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Publish completed conversions without truncating an existing destination."""
+"""Publish completed conversions without truncating an existing destination,
+and with what pandoc had to say about them."""
 
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import re
+from subprocess import CompletedProcess
 import tempfile
+
+
+def pass_on_warnings(proc: CompletedProcess, warn) -> None:
+    """What pandoc warned about while succeeding -- an image it did not find,
+    a citation the .bib lacks -- is missing from the output all the same.
+    A warning's further lines are indented."""
+    for m in re.finditer(r"^\[WARNING\] (.*(?:\n[ \t]+.*)*)", proc.stderr, re.M):
+        warn("pandoc: " + " ".join(m.group(1).split()))
 
 
 def same_file(source: Path, destination: Path) -> bool:
@@ -42,6 +53,11 @@ def atomic_output(destination: Path):
         yield staged
         if destination.exists():
             staged.chmod(destination.stat().st_mode & 0o777)
+        else:
+            # mkstemp's 0600 is for a temporary file, not for a document
+            umask = os.umask(0)
+            os.umask(umask)
+            staged.chmod(0o666 & ~umask)
         staged.replace(destination)
     finally:
         staged.unlink(missing_ok=True)
